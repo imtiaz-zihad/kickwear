@@ -22,6 +22,7 @@ import {
 import type { Product } from "@/types/product";
 import { track, getMetaIds } from "@/lib/fbpixel";
 import { useAbandonedCheckout } from "@/lib/useAbandonedCheckout";
+import { orderLabel } from "@/lib/orderLabel";
 
 const BD_PHONE_REGEX = /^01[3-9]\d{8}$/;
 const MAX_QTY = 10;
@@ -267,7 +268,7 @@ export default function CheckoutPage() {
           <div>
             <h1 className="text-2xl font-bold">Order placed!</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Order #{placed._id.slice(-6).toUpperCase()}
+              Order #{orderLabel(placed)}
             </p>
           </div>
 

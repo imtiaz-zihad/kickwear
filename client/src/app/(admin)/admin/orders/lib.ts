@@ -1,4 +1,5 @@
 export const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+import { orderLabel } from "@/lib/orderLabel";
 
 export type OrderStatus =
   | "Pending"
@@ -69,6 +70,7 @@ export type Risk = {
 
 export type Order = {
   _id: string;
+  orderNo?: number;
   customerName: string;
   phone: string;
   address: string;
@@ -139,7 +141,7 @@ export const dueAmount = (o: Order) =>
   Math.max(0, o.totalPrice - (o.advancePaid ?? 0));
 
 export const money = (n: number) => `৳${(n ?? 0).toLocaleString()}`;
-export const shortId = (o: Order) => o._id.slice(-6).toUpperCase();
+export const shortId = (o: Order) => orderLabel(o);
 export const getArea = (o: Order) =>
   o.deliveryArea ?? (o.deliveryCharge <= 60 ? "dhaka" : "outside");
 export const areaLabel = (a: string) =>

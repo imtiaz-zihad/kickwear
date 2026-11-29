@@ -7,6 +7,7 @@ const mongoose = require("mongoose");
 const { sendPurchase } = require("../services/metaCapi");
 const { sizeExtra: extraForSize } = require("../utils/sizes");
 const { notifyNewOrder } = require("../services/notify");
+const { nextOrderNo, orderLabel } = require("../utils/orderNo");
 const {
   checkCustomer,
   inspectCustomer,
@@ -21,10 +22,13 @@ const CACHE_TTL = {
 };
 const maskName = (full = "") => {
   const chars = Array.from(String(full).trim());
-  return chars.length <= 3 ? chars.join("") : `${chars.slice(0, 3).join("")}***`;
+  return chars.length <= 3
+    ? chars.join("")
+    : `${chars.slice(0, 3).join("")}***`;
 };
 const publicOrder = (o) => ({
   _id: o._id,
+  orderNo: o.orderNo,
   customerName: maskName(o.customerName),
   deliveryArea: o.deliveryArea,
   items: (o.items || []).map((i) => ({
@@ -234,7 +238,9 @@ exports.createOrder = async (req, res) => {
     const totalPrice = itemsTotal + deliveryCharge;
 
     // 8. Save the order
+    const orderNo = await nextOrderNo();
     const order = await Order.create({
+      orderNo,
       customerName: customerName.trim(),
       phone: normalizedPhone,
       address: address.trim(),
@@ -837,7 +843,6 @@ exports.refreshRisk = async (req, res) => {
 // ✅ Admin: send this order to the courier (Steadfast) and mark it Shipped
 const COURIER_BOOKABLE = ["Confirmed", "Collecting"];
 
-
 // What the rider / packer should know about the jerseys.
 // Plain text only (commas, numbers, colons): Steadfast strips ; { } < > $ and
 // odd symbols can show up wrong on their side.
@@ -856,7 +861,8 @@ const courierNote = (order) => {
       .join(", ");
     return `${n + 1}) ${detail}.`;
   });
-  if ((order.advancePaid || 0) > 0) parts.push(`Advance paid: ${order.advancePaid}.`);
+  if ((order.advancePaid || 0) > 0)
+    parts.push(`Advance paid: ${order.advancePaid}.`);
   return parts.join(" ").slice(0, 480);
 };
 
@@ -871,7 +877,9 @@ exports.bookCourier = async (req, res) => {
     if (!order) return res.status(404).json({ message: "Order not found" });
 
     if (order.courier?.consignmentId) {
-      return res.status(409).json({ message: "This order was already sent to the courier" });
+      return res
+        .status(409)
+        .json({ message: "This order was already sent to the courier" });
     }
     if (!COURIER_BOOKABLE.includes(order.status)) {
       return res.status(400).json({
@@ -885,7 +893,7 @@ exports.bookCourier = async (req, res) => {
     let parcel;
     try {
       parcel = await bookParcel({
-        invoice: String(order._id),
+        invoice: order.orderNo ? orderLabel(order) : String(order._id),
         name: order.customerName,
         phone: order.phone,
         address: order.address,
@@ -901,7 +909,12 @@ exports.bookCourier = async (req, res) => {
         id,
         {
           $set: {
-            courier: { provider: "steadfast", ...parcel, bookedAt: new Date(), syncedAt: new Date() },
+            courier: {
+              provider: "steadfast",
+              ...parcel,
+              bookedAt: new Date(),
+              syncedAt: new Date(),
+            },
             status: "Shipped",
           },
         },
@@ -913,14 +926,21 @@ exports.bookCourier = async (req, res) => {
       res.json(updated);
     } catch (err) {
       // the parcel exists at the courier but we could not save it: never lose the id
-      console.error("Courier saved at Steadfast but not in DB:", id, parcel, err);
+      console.error(
+        "Courier saved at Steadfast but not in DB:",
+        id,
+        parcel,
+        err,
+      );
       res.status(500).json({
         message: `Parcel booked (consignment ${parcel.consignmentId}, tracking ${parcel.trackingCode}) but saving failed. Note these down.`,
       });
     }
   } catch (err) {
     console.error("Book Courier Error:", err);
-    res.status(500).json({ message: "Failed to send the order to the courier" });
+    res
+      .status(500)
+      .json({ message: "Failed to send the order to the courier" });
   }
 };
 
@@ -935,7 +955,9 @@ exports.syncCourier = async (req, res) => {
     const order = await Order.findById(id).select("phone courier").lean();
     if (!order) return res.status(404).json({ message: "Order not found" });
     if (!order.courier?.consignmentId) {
-      return res.status(400).json({ message: "This order has not been sent to the courier" });
+      return res
+        .status(400)
+        .json({ message: "This order has not been sent to the courier" });
     }
 
     let status;

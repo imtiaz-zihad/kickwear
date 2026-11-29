@@ -65,6 +65,7 @@ const courierSchema = new mongoose.Schema(
 
 const orderSchema = new mongoose.Schema(
   {
+    orderNo: { type: Number, unique: true, sparse: true },
     customerName: { type: String, required: true, trim: true },
     phone: { type: String, required: true, trim: true },
     address: { type: String, required: true, trim: true },

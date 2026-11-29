@@ -21,6 +21,7 @@ import {
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 const WHATSAPP_NUMBER = "8801894302115";
 const BD_PHONE_REGEX = /^01[3-9]\d{8}$/;
+import { orderLabel } from "@/lib/orderLabel";
 
 const STATUS_STEPS = [
   "Pending",
@@ -95,6 +96,7 @@ type OrderItem = {
 
 type Order = {
   _id: string;
+  orderNo?: number;
   customerName: string;
   phone: string;
   items: OrderItem[];
@@ -111,7 +113,7 @@ type Order = {
 };
 
 const money = (n: number) => `৳${(n ?? 0).toLocaleString()}`;
-const shortId = (o: Order) => o._id.slice(-6).toUpperCase();
+const shortId = (o: Order) => orderLabel(o);
 const printText = (i: OrderItem) =>
   [i.customName, i.customNumber].filter(Boolean).join(" ");
 

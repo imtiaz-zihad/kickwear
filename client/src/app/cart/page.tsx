@@ -18,6 +18,7 @@ import { track, getMetaIds } from "@/lib/fbpixel";
 import { useAbandonedCheckout } from "@/lib/useAbandonedCheckout";
 import { MAX_QTY, hasPrint, lineTotal, useCart } from "@/lib/cart";
 import { sizeExtra } from "@/lib/sizes";
+import { orderLabel } from "@/lib/orderLabel";
 
 const BD_PHONE_REGEX = /^01[3-9]\d{8}$/;
 
@@ -250,7 +251,7 @@ export default function CartPage() {
               {placedPreorder ? "Pre-order placed!" : "Order placed!"}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Order #{placed._id.slice(-6).toUpperCase()} ·{" "}
+              Order #{orderLabel(placed)}
               {placed.items.reduce((s, i) => s + i.quantity, 0)} items
             </p>
           </div>

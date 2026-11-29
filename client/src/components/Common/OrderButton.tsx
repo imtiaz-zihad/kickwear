@@ -20,6 +20,7 @@ import { track, getMetaIds } from "@/lib/fbpixel";
 import { useAbandonedCheckout } from "@/lib/useAbandonedCheckout";
 import { useCart } from "@/lib/cart";
 import { KIDS_SIZE_CHART, isKidsSizes, sizeExtra } from "@/lib/sizes";
+import { orderLabel } from "@/lib/orderLabel";
 
 // Mirrors the backend default. The backend recalculates the real price.
 const DEFAULT_ADDON_PRICE = 200;
@@ -432,7 +433,7 @@ export default function OrderButton({
               {preorder ? "Pre-order placed!" : "Order placed!"}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Order #{placed._id.slice(-6).toUpperCase()}
+              Order #{orderLabel(placed)}
             </p>
           </div>
 

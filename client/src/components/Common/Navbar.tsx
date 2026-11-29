@@ -61,7 +61,7 @@ const Navbar = () => {
           aria-label="Kick Wear home"
         >
           <Image
-            src="/logo.png"
+            src="/logo.webp"
             alt="Kick Wear logo"
             width={80}
             height={80}

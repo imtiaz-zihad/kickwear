@@ -73,6 +73,7 @@ export type OrderItemInput = {
 
 export type Order = {
   _id: string;
+  orderNo?: number; // friendly number, e.g. KW10100
   customerName: string;
   phone: string;
   address: string;

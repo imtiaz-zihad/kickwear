@@ -73,7 +73,7 @@ export default function AdminLogin() {
           <div className="mb-8 text-center">
             <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border border-border/60 bg-background shadow-sm">
               <Image
-                src="/logo.png"
+                src="/logo.webp"
                 alt="Kick Wear"
                 width={80}
                 height={80}

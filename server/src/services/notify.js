@@ -1,14 +1,7 @@
-// src/services/notify.js
-// Phone notification (Web Push) for new website orders, so the owner sees
-// them even when the admin panel is closed.
-//
-// Needs 3 env variables on the server (Render):
-//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY   (npx web-push generate-vapid-keys)
-//   VAPID_SUBJECT                         (mailto:you@example.com)
-// If they are missing, this does nothing.
 const axios = require("axios");
 const webpush = require("web-push");
 const PushSubscription = require("../models/PushSubscription");
+const { orderLabel } = require("../utils/orderNo");
 
 const money = (n) => `৳${Number(n || 0).toLocaleString("en-US")}`;
 
@@ -56,13 +49,14 @@ async function sendToAll(payload) {
 function riskLine(risk) {
   if (!risk) return "";
   if (risk.level === "new") return "🆕 New customer (no Steadfast history)";
-  const icon = risk.level === "high" ? "🔴" : risk.level === "medium" ? "🟠" : "🟢";
+  const icon =
+    risk.level === "high" ? "🔴" : risk.level === "medium" ? "🟠" : "🟢";
   const reports = risk.reports > 0 ? ` · ${risk.reports} report(s)` : "";
   return `${icon} Risk ${risk.percent}% (${risk.level})${reports}`;
 }
 
 function orderPayload(order, risk) {
-  const id = String(order._id).slice(-6).toUpperCase();
+  const id = orderLabel(order);
   const items = order.items || [];
   const first = items[0];
   const more = items.length > 1 ? ` +${items.length - 1} more` : "";
@@ -98,17 +92,23 @@ const esc = (v) =>
     .replace(/>/g, "&gt;");
 
 function telegramText(order, risk) {
-  const id = String(order._id).slice(-6).toUpperCase();
+  const id = orderLabel(order);
   const lines = (order.items || []).map((i, n) => {
     const size = i.size || order.size;
     const print = [i.customName, i.customNumber].filter(Boolean).join(" ");
-    const detail = [size && `Size ${size}`, `Qty ${i.quantity}`, i.uclPatch && "UCL patch", print && `Print: ${print}`]
+    const detail = [
+      size && `Size ${size}`,
+      `Qty ${i.quantity}`,
+      i.uclPatch && "UCL patch",
+      print && `Print: ${print}`,
+    ]
       .filter(Boolean)
       .join(", ");
     return `${n + 1}) ${esc(i.name)} (${esc(detail)})`;
   });
 
-  const area = order.deliveryArea === "dhaka" ? "Inside Dhaka" : "Outside Dhaka";
+  const area =
+    order.deliveryArea === "dhaka" ? "Inside Dhaka" : "Outside Dhaka";
   const advance = Number(order.advancePaid || 0);
   const danger = risk && risk.level === "high" ? "⚠️ " : "";
 
@@ -135,8 +135,10 @@ function telegramText(order, risk) {
 function telegramTarget(kind = "order") {
   const env = process.env;
   const own = kind === "abandoned";
-  const token = (own && env.TELEGRAM_ABANDONED_BOT_TOKEN) || env.TELEGRAM_BOT_TOKEN;
-  const raw = (own && env.TELEGRAM_ABANDONED_CHAT_ID) || env.TELEGRAM_CHAT_ID || "";
+  const token =
+    (own && env.TELEGRAM_ABANDONED_BOT_TOKEN) || env.TELEGRAM_BOT_TOKEN;
+  const raw =
+    (own && env.TELEGRAM_ABANDONED_CHAT_ID) || env.TELEGRAM_CHAT_ID || "";
   const chats = String(raw)
     .split(",")
     .map((c) => c.trim())
@@ -154,13 +156,21 @@ async function sendTelegram(text, kind = "order") {
       try {
         await axios.post(
           `https://api.telegram.org/bot${token}/sendMessage`,
-          { chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true },
+          {
+            chat_id: chat,
+            text,
+            parse_mode: "HTML",
+            disable_web_page_preview: true,
+          },
           { timeout: 8000 },
         );
         sent++;
       } catch (err) {
         // never print the URL: it contains the bot token
-        console.error(`Telegram (${kind}) failed:`, err.response?.data?.description || err.message);
+        console.error(
+          `Telegram (${kind}) failed:`,
+          err.response?.data?.description || err.message,
+        );
       }
     }),
   );
@@ -174,8 +184,11 @@ const telegramReady = (kind = "order") => {
 
 // A customer who typed their phone at checkout but did not order. Returns chats reached.
 function abandonedText(lead) {
-  const area = lead.deliveryArea === "outside" ? "Outside Dhaka" : "Inside Dhaka";
-  const detail = [lead.size && `Size ${lead.size}`, `Qty ${lead.quantity || 1}`].filter(Boolean).join(", ");
+  const area =
+    lead.deliveryArea === "outside" ? "Outside Dhaka" : "Inside Dhaka";
+  const detail = [lead.size && `Size ${lead.size}`, `Qty ${lead.quantity || 1}`]
+    .filter(Boolean)
+    .join(", ");
   return [
     "🕒 <b>Abandoned checkout</b>",
     "",
@@ -213,4 +226,10 @@ function notifyNewOrder(order, risk = null) {
   }
 }
 
-module.exports = { notifyNewOrder, sendToAll, isPushReady, telegramReady, sendAbandoned };
+module.exports = {
+  notifyNewOrder,
+  sendToAll,
+  isPushReady,
+  telegramReady,
+  sendAbandoned,
+};
