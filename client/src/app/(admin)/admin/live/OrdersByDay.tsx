@@ -4,15 +4,38 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { api, money } from "../orders/lib";
 
-type Day = { date: string; orders: number; cancelled: number; sales: number };
-type OrderStats = { days: Day[] }; // newest first, last 30 days
+type Totals = { orders: number; cancelled: number; sales: number };
+type Day = Totals & { date: string };
+type OrderStats = {
+  days: Day[]; // newest first, last 30 days
+  summary: {
+    today: Totals;
+    yesterday: Totals;
+    last7: Totals;
+    last30: Totals;
+    allTime: Totals;
+  };
+};
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 // "2026-11-29" -> { day: "29", month: "Nov" }
-const parts = (iso: string) => ({ day: String(Number(iso.slice(8, 10))), month: MONTHS[Number(iso.slice(5, 7)) - 1] });
+const parts = (iso: string) => ({
+  day: String(Number(iso.slice(8, 10))),
+  month: MONTHS[Number(iso.slice(5, 7)) - 1],
+});
 
-const BAR_AREA = 120; // px height of the tallest bar
+function Card({ label, t }: { label: string; t?: Totals }) {
+  return (
+    <div className="rounded-2xl border border-border/60 bg-card p-4">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="mt-1 text-3xl font-bold">{t ? t.orders : "–"}</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {t ? `${t.cancelled} cancelled · ${money(t.sales)}` : " "}
+      </p>
+    </div>
+  );
+}
 
 export default function OrdersByDay() {
   const [data, setData] = useState<OrderStats | null>(null);
@@ -35,11 +58,12 @@ export default function OrdersByDay() {
     load();
   }, [load]);
 
-  const oldestFirst = [...(data?.days ?? [])].reverse();
-  const max = Math.max(1, ...oldestFirst.map((d) => d.orders));
+  const days = data?.days ?? [];
+  const max = Math.max(1, ...days.map((d) => d.orders));
+  const oldestFirst = [...days].reverse();
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Orders by day</h2>
         <button
@@ -59,42 +83,51 @@ export default function OrdersByDay() {
         </p>
       )}
 
-      <div className="overflow-x-auto rounded-2xl border border-border/60 bg-card p-4">
-        {/* bars for the last 30 days, oldest on the left, today on the right */}
-        <div className="flex min-w-180 items-end gap-1.5" role="img" aria-label="Orders per day, last 30 days">
-          {oldestFirst.map((d, i) => {
-            const { day, month } = parts(d.date);
-            const isToday = i === oldestFirst.length - 1;
-            const showMonth = i === 0 || day === "1";
-            return (
-              <div
-                key={d.date}
-                className="flex flex-1 flex-col items-center"
-                title={`${day} ${month}: ${d.orders} order(s), ${d.cancelled} cancelled, ${money(d.sales)}`}
-              >
-                {/* how many orders */}
-                <span className={`mb-1 text-xs font-semibold ${d.orders ? "" : "text-muted-foreground/50"}`}>
-                  {d.orders}
-                </span>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        <Card label="Today" t={data?.summary.today} />
+        <Card label="Yesterday" t={data?.summary.yesterday} />
+        <Card label="Last 7 days" t={data?.summary.last7} />
+        <Card label="Last 30 days" t={data?.summary.last30} />
+        <Card label="All time" t={data?.summary.allTime} />
+      </div>
 
-                {/* the bar */}
-                <div className="flex w-full flex-col justify-end" style={{ height: BAR_AREA }}>
+      {/* bars: last 30 days, oldest on the left; the date is under each bar */}
+      <div className="overflow-x-auto rounded-2xl border border-border/60 bg-card p-4">
+        <div className="min-w-[640px]">
+          <div className="flex h-32 items-end gap-1" role="img" aria-label="Orders per day, last 30 days">
+            {oldestFirst.map((d) => {
+              const { day, month } = parts(d.date);
+              return (
+                <div
+                  key={d.date}
+                  className="flex h-full flex-1 flex-col justify-end"
+                  title={`${day} ${month}: ${d.orders} order(s), ${d.cancelled} cancelled, ${money(d.sales)}`}
+                >
                   <div
-                    className={`w-full rounded-t ${isToday ? "bg-primary" : "bg-primary/60"}`}
-                    style={{ height: Math.round((d.orders / max) * BAR_AREA), minHeight: d.orders ? 4 : 0 }}
+                    className="w-full rounded-t bg-primary/80"
+                    style={{ height: `${(d.orders / max) * 100}%`, minHeight: d.orders ? 4 : 0 }}
                   />
                 </div>
+              );
+            })}
+          </div>
 
-                {/* date under the bar */}
-                <span className={`mt-1 text-[11px] leading-none ${isToday ? "font-bold" : "text-muted-foreground"}`}>
-                  {day}
-                </span>
-                <span className="mt-0.5 h-3 text-[10px] leading-none text-muted-foreground">
-                  {showMonth ? month : ""}
-                </span>
-              </div>
-            );
-          })}
+          <div className="mt-1 flex gap-1">
+            {oldestFirst.map((d, i) => {
+              const { day, month } = parts(d.date);
+              const isToday = i === oldestFirst.length - 1;
+              return (
+                <div key={d.date} className="flex-1 text-center leading-none">
+                  <span className={`block text-[11px] ${isToday ? "font-bold" : "text-muted-foreground"}`}>
+                    {day}
+                  </span>
+                  <span className="mt-0.5 block h-3 text-[10px] text-muted-foreground">
+                    {i === 0 || day === "1" ? month : ""}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>
