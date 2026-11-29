@@ -1,5 +1,6 @@
 import LiveVisitors from "./LiveVisitors";
 import PageViews from "./PageViews";
+import OrdersByDay from "./OrdersByDay";
 
 export default function LivePage() {
   return (
@@ -14,6 +15,8 @@ export default function LivePage() {
       <div className="max-w-md">
         <LiveVisitors />
       </div>
+
+      <OrdersByDay />
 
       <PageViews />
     </div>

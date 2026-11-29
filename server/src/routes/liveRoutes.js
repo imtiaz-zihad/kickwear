@@ -5,6 +5,7 @@ const { requireAdmin } = require("../middleware/adminAuth");
 const PageStat = require("../models/PageStat");
 const PageVisitor = require("../models/PageVisitor");
 const PageEvent = require("../models/PageEvent");
+const Order = require("../models/Order");
 
 // Public tracking calls: generous (many visitors can share one mobile IP),
 // but stops someone from spamming fake views.
@@ -273,5 +274,81 @@ router.get("/sources", requireAdmin, async (_req, res) => {
     res.status(500).json({ message: "Failed to load sources" });
   }
 });
+
+
+// Admin only: how many orders came on each day (Bangladesh time), last 30 days
+router.get("/orders", requireAdmin, async (_req, res) => {
+  try {
+    const DAY = 24 * 60 * 60 * 1000;
+    const DAYS = 30;
+    const todayStart = startOfTodayBD().getTime();
+
+    const rows = await Order.aggregate([
+      { $match: { createdAt: { $gte: new Date(todayStart - (DAYS - 1) * DAY) } } },
+      {
+        $group: {
+          _id: {
+            $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Dhaka" },
+          },
+          orders: { $sum: 1 },
+          cancelled: { $sum: { $cond: [{ $eq: ["$status", "Cancelled"] }, 1, 0] } },
+          sales: { $sum: { $cond: [{ $eq: ["$status", "Cancelled"] }, 0, "$totalPrice"] } },
+        },
+      },
+    ]);
+    const byDate = Object.fromEntries(rows.map((r) => [r._id, r]));
+
+    // newest first, days with no orders show as 0
+    const days = [];
+    for (let i = 0; i < DAYS; i++) {
+      const date = new Date(todayStart - i * DAY + 6 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const r = byDate[date];
+      days.push({
+        date,
+        orders: r?.orders ?? 0,
+        cancelled: r?.cancelled ?? 0,
+        sales: r?.sales ?? 0,
+      });
+    }
+
+    const sum = (list) =>
+      list.reduce(
+        (a, d) => ({
+          orders: a.orders + d.orders,
+          cancelled: a.cancelled + d.cancelled,
+          sales: a.sales + d.sales,
+        }),
+        { orders: 0, cancelled: 0, sales: 0 },
+      );
+
+    const all = await Order.aggregate([
+      {
+        $group: {
+          _id: null,
+          orders: { $sum: 1 },
+          cancelled: { $sum: { $cond: [{ $eq: ["$status", "Cancelled"] }, 1, 0] } },
+          sales: { $sum: { $cond: [{ $eq: ["$status", "Cancelled"] }, 0, "$totalPrice"] } },
+        },
+      },
+    ]);
+
+    res.json({
+      days,
+      summary: {
+        today: sum(days.slice(0, 1)),
+        yesterday: sum(days.slice(1, 2)),
+        last7: sum(days.slice(0, 7)),
+        last30: sum(days),
+        allTime: all[0]
+          ? { orders: all[0].orders, cancelled: all[0].cancelled, sales: all[0].sales }
+          : { orders: 0, cancelled: 0, sales: 0 },
+      },
+    });
+  } catch (err) {
+    console.error("Order stats error:", err);
+    res.status(500).json({ message: "Failed to load order stats" });
+  }
+});
+
 
 module.exports = router;

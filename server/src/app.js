@@ -20,10 +20,11 @@ app.use(compression());
 app.use(
   cors({
     origin: [
-      "http://localhost:3000",
+    
       "https://kickwear.shop",
       "https://www.kickwear.shop",
       "https://kickwear-seven.vercel.app",
+      "https://kickwear-eight.vercel.app",
     ],
     credentials: true,
   }),
