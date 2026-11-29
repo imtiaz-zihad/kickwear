@@ -4,38 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { api, money } from "../orders/lib";
 
-type Totals = { orders: number; cancelled: number; sales: number };
-type Day = Totals & { date: string };
-type OrderStats = {
-  days: Day[]; // newest first, last 30 days
-  summary: {
-    today: Totals;
-    yesterday: Totals;
-    last7: Totals;
-    last30: Totals;
-    allTime: Totals;
-  };
-};
+type Day = { date: string; orders: number; cancelled: number; sales: number };
+type OrderStats = { days: Day[] }; // newest first, last 30 days
 
-const niceDate = (iso: string) =>
-  new Date(`${iso}T12:00:00+06:00`).toLocaleDateString("en-GB", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: "Asia/Dhaka",
-  });
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-function Card({ label, t }: { label: string; t?: Totals }) {
-  return (
-    <div className="rounded-2xl border border-border/60 bg-card p-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 text-3xl font-bold">{t ? t.orders : "–"}</p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {t ? `${t.cancelled} cancelled · ${money(t.sales)}` : " "}
-      </p>
-    </div>
-  );
-}
+// "2026-11-29" -> { day: "29", month: "Nov" }
+const parts = (iso: string) => ({ day: String(Number(iso.slice(8, 10))), month: MONTHS[Number(iso.slice(5, 7)) - 1] });
+
+const BAR_AREA = 120; // px height of the tallest bar
 
 export default function OrdersByDay() {
   const [data, setData] = useState<OrderStats | null>(null);
@@ -58,14 +35,11 @@ export default function OrdersByDay() {
     load();
   }, [load]);
 
-  const days = data?.days ?? [];
-  const max = Math.max(1, ...days.map((d) => d.orders));
-  const oldestFirst = [...days].reverse();
-
-  const th = "px-4 py-3 font-semibold";
+  const oldestFirst = [...(data?.days ?? [])].reverse();
+  const max = Math.max(1, ...oldestFirst.map((d) => d.orders));
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Orders by day</h2>
         <button
@@ -85,68 +59,44 @@ export default function OrdersByDay() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Card label="Today" t={data?.summary.today} />
-        <Card label="Yesterday" t={data?.summary.yesterday} />
-        <Card label="Last 7 days" t={data?.summary.last7} />
-        <Card label="Last 30 days" t={data?.summary.last30} />
-        <Card label="All time" t={data?.summary.allTime} />
-      </div>
-
-      {/* bars: last 30 days, oldest on the left */}
-      <div className="rounded-2xl border border-border/60 bg-card p-4">
-        <div className="flex h-32 items-end gap-1" role="img" aria-label="Orders per day, last 30 days">
-          {oldestFirst.map((d) => (
-            <div
-              key={d.date}
-              className="flex h-full flex-1 flex-col justify-end"
-              title={`${niceDate(d.date)}: ${d.orders} order(s)`}
-            >
+      <div className="overflow-x-auto rounded-2xl border border-border/60 bg-card p-4">
+        {/* bars for the last 30 days, oldest on the left, today on the right */}
+        <div className="flex min-w-180 items-end gap-1.5" role="img" aria-label="Orders per day, last 30 days">
+          {oldestFirst.map((d, i) => {
+            const { day, month } = parts(d.date);
+            const isToday = i === oldestFirst.length - 1;
+            const showMonth = i === 0 || day === "1";
+            return (
               <div
-                className="w-full rounded-t bg-primary/80"
-                style={{ height: `${(d.orders / max) * 100}%`, minHeight: d.orders ? 4 : 0 }}
-              />
-            </div>
-          ))}
-        </div>
-        <div className="mt-2 flex justify-between text-xs text-muted-foreground">
-          <span>{oldestFirst[0] ? niceDate(oldestFirst[0].date) : ""}</span>
-          <span>{oldestFirst.length ? "Today" : ""}</span>
-        </div>
-      </div>
+                key={d.date}
+                className="flex flex-1 flex-col items-center"
+                title={`${day} ${month}: ${d.orders} order(s), ${d.cancelled} cancelled, ${money(d.sales)}`}
+              >
+                {/* how many orders */}
+                <span className={`mb-1 text-xs font-semibold ${d.orders ? "" : "text-muted-foreground/50"}`}>
+                  {d.orders}
+                </span>
 
-      <div className="overflow-x-auto rounded-2xl border border-border/60 bg-card">
-        <table className="w-full text-sm">
-          <thead className="bg-secondary/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
-            <tr>
-              <th className={th}>Date</th>
-              <th className={`${th} text-right`}>Orders</th>
-              <th className={`${th} text-right`}>Cancelled</th>
-              <th className={`${th} text-right`}>Sales</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data && days.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-muted-foreground">
-                  No orders yet
-                </td>
-              </tr>
-            )}
-            {days.map((d) => (
-              <tr key={d.date} className="border-t border-border/50">
-                <td className="px-4 py-2.5">{niceDate(d.date)}</td>
-                <td className="px-4 py-2.5 text-right font-semibold">{d.orders}</td>
-                <td className="px-4 py-2.5 text-right text-muted-foreground">{d.cancelled}</td>
-                <td className="px-4 py-2.5 text-right">{money(d.sales)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                {/* the bar */}
+                <div className="flex w-full flex-col justify-end" style={{ height: BAR_AREA }}>
+                  <div
+                    className={`w-full rounded-t ${isToday ? "bg-primary" : "bg-primary/60"}`}
+                    style={{ height: Math.round((d.orders / max) * BAR_AREA), minHeight: d.orders ? 4 : 0 }}
+                  />
+                </div>
+
+                {/* date under the bar */}
+                <span className={`mt-1 text-[11px] leading-none ${isToday ? "font-bold" : "text-muted-foreground"}`}>
+                  {day}
+                </span>
+                <span className="mt-0.5 h-3 text-[10px] leading-none text-muted-foreground">
+                  {showMonth ? month : ""}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Sales = total of orders that are not cancelled. Days follow Bangladesh time.
-      </p>
     </section>
   );
 }
