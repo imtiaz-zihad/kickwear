@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, MessageCircle, Phone, RefreshCw, Trash2 } from "lucide-react";
+import { Loader2, MessageCircle, Phone, PlusCircle, RefreshCw, Trash2 } from "lucide-react";
 import { api, areaLabel, money } from "../orders/lib";
+import NewOrderModal from "../orders/NewOrderModal";
 
 type Lead = {
   _id: string;
+  productId?: string;
   phone: string;
   customerName: string;
   address: string;
@@ -64,6 +66,8 @@ export default function AbandonedPage() {
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("open");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [making, setMaking] = useState<Lead | null>(null);
+  const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -169,6 +173,10 @@ export default function AbandonedPage() {
         ))}
       </div>
 
+      {notice && (
+        <p className="rounded-xl bg-green-500/10 p-3 text-sm text-green-700">{notice}</p>
+      )}
+
       {error && (
         <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-sm text-red-600">
           {error}
@@ -245,6 +253,15 @@ export default function AbandonedPage() {
                 >
                   <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
                 </a>
+                {!l.converted && (
+                  <button
+                    type="button"
+                    onClick={() => setMaking(l)}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-primary px-3 text-xs font-semibold text-primary hover:bg-primary/10"
+                  >
+                    <PlusCircle className="h-3.5 w-3.5" /> Make order
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={busyId === l._id}
@@ -266,6 +283,28 @@ export default function AbandonedPage() {
             </div>
           ))}
         </div>
+      )}
+
+      {making && (
+        <NewOrderModal
+          prefill={{
+            productId: making.productId,
+            size: making.size,
+            quantity: making.quantity,
+            customerName: making.customerName,
+            phone: making.phone,
+            address: making.address,
+            deliveryArea: making.deliveryArea,
+            channel: "phone",
+          }}
+          onClose={() => setMaking(null)}
+          onCreated={() => {
+            setMaking(null);
+            setNotice(`Order created for ${making.customerName || making.phone}`);
+            setTimeout(() => setNotice(""), 4000);
+            load();
+          }}
+        />
       )}
     </div>
   );

@@ -50,29 +50,46 @@ const fmt = (n: number) => `৳${n.toLocaleString()}`;
 const field =
   "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
+// Optional starting values (used to turn an abandoned checkout into an order)
+export type NewOrderPrefill = {
+  productId?: string;
+  size?: string | null;
+  quantity?: number;
+  customerName?: string;
+  phone?: string;
+  address?: string;
+  deliveryArea?: "dhaka" | "outside";
+  channel?: string;
+};
+
 export default function NewOrderModal({
   onClose,
   onCreated,
+  prefill,
 }: {
   onClose: () => void;
   onCreated: (order: Order) => void;
+  prefill?: NewOrderPrefill;
 }) {
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [productQuery, setProductQuery] = useState("");
-  const [channel, setChannel] = useState<string>("messenger");
-  const [productId, setProductId] = useState("");
-  const [size, setSize] = useState("");
-  const [quantity, setQuantity] = useState(1);
   const [uclPatch, setUclPatch] = useState(false);
   const [customName, setCustomName] = useState("");
   const [customNumber, setCustomNumber] = useState("");
-  const [customerName, setCustomerName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("");
-  const [deliveryArea, setDeliveryArea] = useState<"dhaka" | "outside">("dhaka");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-
+  const [channel, setChannel] = useState<string>(
+    prefill?.channel ?? "messenger",
+  );
+  const [productId, setProductId] = useState(prefill?.productId ?? "");
+  const [size, setSize] = useState(prefill?.size ?? "");
+  const [quantity, setQuantity] = useState(prefill?.quantity ?? 1);
+  const [customerName, setCustomerName] = useState(prefill?.customerName ?? "");
+  const [phone, setPhone] = useState(prefill?.phone ?? "");
+  const [address, setAddress] = useState(prefill?.address ?? "");
+  const [deliveryArea, setDeliveryArea] = useState<"dhaka" | "outside">(
+    prefill?.deliveryArea ?? "dhaka",
+  );
   // Esc closes
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -97,10 +114,15 @@ export default function NewOrderModal({
 
   // every word typed must match the name, team or category ("barca home" finds "Barcelona Home …")
   const options = useMemo(() => {
-    const words = productQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const words = productQuery
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
     if (words.length === 0) return products;
     return products.filter((p) => {
-      const hay = `${p.name} ${p.subcategory ?? ""} ${p.category ?? ""}`.toLowerCase();
+      const hay =
+        `${p.name} ${p.subcategory ?? ""} ${p.category ?? ""}`.toLowerCase();
       return words.every((w) => hay.includes(w));
     });
   }, [products, productQuery]);
@@ -117,7 +139,8 @@ export default function NewOrderModal({
   const patchCfg = product?.addOns?.uclPatch;
   const printCfg = product?.addOns?.customPrint;
 
-  const wantsPrint = !!printCfg?.enabled && (!!customName.trim() || !!customNumber.trim());
+  const wantsPrint =
+    !!printCfg?.enabled && (!!customName.trim() || !!customNumber.trim());
   const unit =
     (product?.discountedPrice ?? 0) +
     sizeExtra(size) +
@@ -133,7 +156,8 @@ export default function NewOrderModal({
       return setError("Custom name and number must be filled together");
     }
     if (!customerName.trim()) return setError("Enter the customer's name");
-    if (!BD_PHONE.test(phone)) return setError("Enter a valid 11-digit phone (01XXXXXXXXX)");
+    if (!BD_PHONE.test(phone))
+      return setError("Enter a valid 11-digit phone (01XXXXXXXXX)");
     if (!address.trim()) return setError("Enter the address");
 
     setSaving(true);
@@ -184,7 +208,11 @@ export default function NewOrderModal({
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-sm font-medium">Channel</label>
-            <select value={channel} onChange={(e) => setChannel(e.target.value)} className={field}>
+            <select
+              value={channel}
+              onChange={(e) => setChannel(e.target.value)}
+              className={field}
+            >
               {CHANNELS.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
@@ -225,7 +253,9 @@ export default function NewOrderModal({
             >
               {options.length === 0 && (
                 <li className="px-3 py-4 text-center text-sm text-muted-foreground">
-                  {products.length === 0 ? "Loading products…" : "No product found"}
+                  {products.length === 0
+                    ? "Loading products…"
+                    : "No product found"}
                 </li>
               )}
               {options.map((p) => {
@@ -236,14 +266,20 @@ export default function NewOrderModal({
                       type="button"
                       onClick={() => pickProduct(p._id)}
                       className={`flex w-full items-center justify-between gap-3 border-b border-border/50 px-3 py-2 text-left text-sm last:border-b-0 ${
-                        on ? "bg-primary/10 font-semibold" : "hover:bg-secondary"
+                        on
+                          ? "bg-primary/10 font-semibold"
+                          : "hover:bg-secondary"
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-2">
-                        {on && <Check className="h-4 w-4 shrink-0 text-primary" />}
+                        {on && (
+                          <Check className="h-4 w-4 shrink-0 text-primary" />
+                        )}
                         <span className="truncate">{p.name}</span>
                       </span>
-                      <span className="shrink-0 text-primary">{fmt(p.discountedPrice)}</span>
+                      <span className="shrink-0 text-primary">
+                        {fmt(p.discountedPrice)}
+                      </span>
                     </button>
                   </li>
                 );
@@ -251,14 +287,22 @@ export default function NewOrderModal({
             </ul>
 
             <p className="mt-1.5 text-xs text-muted-foreground">
-              {product ? `Selected: ${product.name}` : "Select a product from the list"}
+              {product
+                ? `Selected: ${product.name}`
+                : "Select a product from the list"}
             </p>
           </div>
 
           <div>
             <label className="mb-1.5 block text-sm font-medium">Size</label>
-            <select value={size} onChange={(e) => setSize(e.target.value)} className={field}>
-              <option value="">{sizes.length ? "Select size" : "No size"}</option>
+            <select
+              value={size}
+              onChange={(e) => setSize(e.target.value)}
+              className={field}
+            >
+              <option value="">
+                {sizes.length ? "Select size" : "No size"}
+              </option>
               {sizes.map((s) => (
                 <option key={s} value={s}>
                   {s}
@@ -276,7 +320,9 @@ export default function NewOrderModal({
               max={10}
               value={quantity}
               onChange={(e) =>
-                setQuantity(Math.min(10, Math.max(1, Number(e.target.value) || 1)))
+                setQuantity(
+                  Math.min(10, Math.max(1, Number(e.target.value) || 1)),
+                )
               }
               className={field}
             />
@@ -291,7 +337,8 @@ export default function NewOrderModal({
                 onChange={(e) => setUclPatch(e.target.checked)}
                 className="h-4 w-4 accent-(--primary)"
               />
-              UCL patch <span className="text-primary">+{fmt(patchCfg.price ?? 0)}</span>
+              UCL patch{" "}
+              <span className="text-primary">+{fmt(patchCfg.price ?? 0)}</span>
             </label>
           )}
 
@@ -300,7 +347,9 @@ export default function NewOrderModal({
               <div>
                 <label className="mb-1.5 block text-sm font-medium">
                   Custom name{" "}
-                  <span className="text-primary">+{fmt(printCfg.price ?? 0)}</span>
+                  <span className="text-primary">
+                    +{fmt(printCfg.price ?? 0)}
+                  </span>
                 </label>
                 <input
                   value={customName}
@@ -310,11 +359,17 @@ export default function NewOrderModal({
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-sm font-medium">Custom number</label>
+                <label className="mb-1.5 block text-sm font-medium">
+                  Custom number
+                </label>
                 <input
                   value={customNumber}
                   inputMode="numeric"
-                  onChange={(e) => setCustomNumber(e.target.value.replace(/\D/g, "").slice(0, 3))}
+                  onChange={(e) =>
+                    setCustomNumber(
+                      e.target.value.replace(/\D/g, "").slice(0, 3),
+                    )
+                  }
                   placeholder="e.g. 10"
                   className={field}
                 />
@@ -323,7 +378,9 @@ export default function NewOrderModal({
           )}
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium">Customer name</label>
+            <label className="mb-1.5 block text-sm font-medium">
+              Customer name
+            </label>
             <input
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
@@ -337,7 +394,9 @@ export default function NewOrderModal({
               value={phone}
               inputMode="numeric"
               placeholder="01XXXXXXXXX"
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 11))}
+              onChange={(e) =>
+                setPhone(e.target.value.replace(/\D/g, "").slice(0, 11))
+              }
               className={field}
             />
           </div>
@@ -353,7 +412,9 @@ export default function NewOrderModal({
           </div>
 
           <div className="sm:col-span-2">
-            <span className="mb-1.5 block text-sm font-medium">Delivery area</span>
+            <span className="mb-1.5 block text-sm font-medium">
+              Delivery area
+            </span>
             <div className="grid grid-cols-2 gap-3">
               {(["dhaka", "outside"] as const).map((k) => (
                 <button
@@ -384,7 +445,10 @@ export default function NewOrderModal({
         </div>
 
         {error && (
-          <p role="alert" className="mt-3 rounded-lg bg-red-500/10 p-3 text-sm text-red-600">
+          <p
+            role="alert"
+            className="mt-3 rounded-lg bg-red-500/10 p-3 text-sm text-red-600"
+          >
             {error}
           </p>
         )}

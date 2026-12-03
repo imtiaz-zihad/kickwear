@@ -93,7 +93,7 @@ export default function OrdersByDay() {
 
       {/* bars: last 30 days, oldest on the left; the date is under each bar */}
       <div className="overflow-x-auto rounded-2xl border border-border/60 bg-card p-4">
-        <div className="min-w-[640px]">
+        <div className="min-w-160">
           <div className="flex h-32 items-end gap-1" role="img" aria-label="Orders per day, last 30 days">
             {oldestFirst.map((d) => {
               const { day, month } = parts(d.date);

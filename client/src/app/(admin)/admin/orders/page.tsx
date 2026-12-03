@@ -231,14 +231,14 @@ export default function OrdersPage() {
             {preorderCount > 0 && ` · ${preorderCount} pre-order`}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setNewOpen(true)}
-          className="flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-        >
-          <Plus className="h-4 w-4" />
-          New order
-        </button>
+          <button
+            type="button"
+            onClick={() => setNewOpen(true)}
+            className="flex h-10 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            <Plus className="h-4 w-4" />
+            New order
+          </button>
       </div>
 
       {/* Filters */}
