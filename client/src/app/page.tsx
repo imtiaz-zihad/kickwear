@@ -6,12 +6,19 @@ import HeroImage from "@/components/Home/HeroImage";
 import Jacket from "@/components/Home/Jacket";
 import Kidsset from "@/components/Home/Kidsset";
 import RetroJersey from "@/components/Home/RettroJersey";
+import TeamData from "@/components/Home/TeamData";
+import TeamPicker from "@/components/Home/TeamPicker";
+import TeamResults from "@/components/Home/TeamResults";
 
 export default async function Home() {
   return (
     <div className="min-h-screen px-5">
       <HeroImage />
-      <FeaturedProducts />
+      <TeamData>
+        <TeamPicker />
+        <FeaturedProducts />
+        <TeamResults />
+      </TeamData>
       <CategorySection />
       <ClubJersey/>
       <CountryJersey/>

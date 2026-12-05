@@ -1,11 +1,10 @@
 import { MapPin, Phone, RotateCcw, Star, Truck } from "lucide-react";
 import Link from "next/link";
 
-const WHATSAPP_NUMBER = "88018940302115";
+const WHATSAPP_NUMBER = "8801894302115";
 const FB_PAGE = "https://www.facebook.com/kickwear02";
 const INSTAGRAM_URL = "https://www.instagram.com/kick__wear";
-// const TIKTOK_URL = "https://www.tiktok.com/@sb.collection.bd";
-// const YOUTUBE_URL = "https://www.youtube.com/@sbcollectionbd.com123";
+
 
 export default function Footer() {
   return (
