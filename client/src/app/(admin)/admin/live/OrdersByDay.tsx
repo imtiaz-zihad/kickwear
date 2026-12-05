@@ -17,13 +17,37 @@ type OrderStats = {
   };
 };
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 // "2026-11-29" -> { day: "29", month: "Nov" }
 const parts = (iso: string) => ({
   day: String(Number(iso.slice(8, 10))),
   month: MONTHS[Number(iso.slice(5, 7)) - 1],
 });
+
+// Add up several days (used for "Last 3 days", so no server change is needed)
+const sumDays = (days: Totals[]): Totals =>
+  days.reduce(
+    (a, d) => ({
+      orders: a.orders + d.orders,
+      cancelled: a.cancelled + d.cancelled,
+      sales: a.sales + d.sales,
+    }),
+    { orders: 0, cancelled: 0, sales: 0 },
+  );
 
 function Card({ label, t }: { label: string; t?: Totals }) {
   return (
@@ -78,7 +102,10 @@ export default function OrdersByDay() {
       </div>
 
       {error && (
-        <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-sm text-red-600">
+        <p
+          role="alert"
+          className="rounded-xl bg-red-500/10 p-3 text-sm text-red-600"
+        >
           {error}
         </p>
       )}
@@ -86,6 +113,11 @@ export default function OrdersByDay() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Card label="Today" t={data?.summary.today} />
         <Card label="Yesterday" t={data?.summary.yesterday} />
+        <Card
+          label="Last 3 days"
+          t={data ? sumDays(data.days.slice(0, 3)) : undefined}
+        />
+
         <Card label="Last 7 days" t={data?.summary.last7} />
         <Card label="Last 30 days" t={data?.summary.last30} />
         <Card label="All time" t={data?.summary.allTime} />
@@ -94,7 +126,11 @@ export default function OrdersByDay() {
       {/* bars: last 30 days, oldest on the left; the date is under each bar */}
       <div className="overflow-x-auto rounded-2xl border border-border/60 bg-card p-4">
         <div className="min-w-160">
-          <div className="flex h-32 items-end gap-1" role="img" aria-label="Orders per day, last 30 days">
+          <div
+            className="flex h-32 items-end gap-1"
+            role="img"
+            aria-label="Orders per day, last 30 days"
+          >
             {oldestFirst.map((d) => {
               const { day, month } = parts(d.date);
               return (
@@ -105,7 +141,10 @@ export default function OrdersByDay() {
                 >
                   <div
                     className="w-full rounded-t bg-primary/80"
-                    style={{ height: `${(d.orders / max) * 100}%`, minHeight: d.orders ? 4 : 0 }}
+                    style={{
+                      height: `${(d.orders / max) * 100}%`,
+                      minHeight: d.orders ? 4 : 0,
+                    }}
                   />
                 </div>
               );
@@ -118,7 +157,9 @@ export default function OrdersByDay() {
               const isToday = i === oldestFirst.length - 1;
               return (
                 <div key={d.date} className="flex-1 text-center leading-none">
-                  <span className={`block text-[11px] ${isToday ? "font-bold" : "text-muted-foreground"}`}>
+                  <span
+                    className={`block text-[11px] ${isToday ? "font-bold" : "text-muted-foreground"}`}
+                  >
                     {day}
                   </span>
                   <span className="mt-0.5 block h-3 text-[10px] text-muted-foreground">
