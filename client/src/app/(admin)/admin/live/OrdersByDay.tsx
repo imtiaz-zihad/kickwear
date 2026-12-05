@@ -110,7 +110,7 @@ export default function OrdersByDay() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
         <Card label="Today" t={data?.summary.today} />
         <Card label="Yesterday" t={data?.summary.yesterday} />
         <Card

@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { Banknote, ChevronRight, Clock, Truck } from "lucide-react";
+import { ChevronRight, Clock } from "lucide-react";
 import { getSingleProduct } from "@/services/api";
 import { Product, Sleeve } from "@/types/product";
 import OrderButton from "@/components/Common/OrderButton";
 import ProductImageCarousel from "@/components/Product/ProductImageCarousel";
 import RelatedProducts from "@/components/Product/RelatedProducts";
 import ViewContentTracker from "@/components/Product/ViewContentTracker";
+import Accordion from "@/components/Product/Accordion";
+
 import JsonLd from "@/components/Common/JsonLd";
 import { absoluteUrl } from "@/lib/site";
 
@@ -15,6 +17,25 @@ const SLEEVE_LABEL: Record<Sleeve, string> = {
   half: "Half Sleeve",
   full: "Full Sleeve",
 };
+
+const FAQ = [
+  {
+    q: "Size কীভাবে বাছব?",
+    a: "অর্ডারের আগে Size Chart দেখে নিন। Player Edition একটু টাইট ফিট হয়, ঢিলা পছন্দ হলে এক size বড় নিন। সন্দেহ থাকলে WhatsApp-এ জানান।",
+  },
+  {
+    q: "Parcel খুলে দেখে টাকা দেব?",
+    a: "হ্যাঁ। Rider থাকতেই খুলে jersey, size আর print দেখে নিন। ভুল বা নষ্ট হলে rider-কে ফেরত দিন, শুধু delivery charge দিতে হবে।",
+  },
+  {
+    q: "Size না মিললে exchange হবে?",
+    a: "হ্যাঁ, হাতে পাওয়ার ৩ দিনের মধ্যে (unworn, tag সহ, stock থাকলে)।",
+  },
+  {
+    q: "Name/number print করা jersey exchange হবে?",
+    a: "না, ওগুলো আপনার জন্য আলাদা করে বানানো। তবে আমাদের ভুল হলে বদলে দেওয়া হবে।",
+  },
+];
 
 // "real-madrid" → "Real Madrid"
 function formatSlug(slug: string): string {
@@ -64,7 +85,6 @@ export async function generateMetadata({
       images: product.images?.[0] ? [product.images[0]] : [],
     },
   };
-
 }
 
 export default async function ProductDetails({
@@ -108,7 +128,7 @@ export default async function ProductDetails({
   return (
     <div className="mx-auto w-full max-w-7xl px-6 py-6">
       <ViewContentTracker product={product} />
-            <JsonLd
+      <JsonLd
         data={{
           "@context": "https://schema.org",
           "@type": "Product",
@@ -281,13 +301,6 @@ export default async function ProductDetails({
             </div>
           )}
 
-          {/* Description */}
-          {product.description && (
-            <p className="whitespace-pre-line leading-relaxed text-muted-foreground">
-              {product.description}
-            </p>
-          )}
-
           {/* Size + quantity + order */}
           <OrderButton
             productId={product._id}
@@ -301,39 +314,51 @@ export default async function ProductDetails({
             preorderNote={product.preorderNote ?? ""}
           />
 
-          {/* Trust cards */}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex gap-3 rounded-2xl border border-border/60 bg-card p-4">
-              <Truck className="h-6 w-6 shrink-0 text-primary" />
-              <div>
-                <p className="text-sm font-semibold">Fast Delivery</p>
-                <p className="text-xs text-muted-foreground">
-                  Dhaka ৳70 · Outside ৳130
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-3 rounded-2xl border border-border/60 bg-card p-4">
-              <Banknote className="h-6 w-6 shrink-0 text-primary" />
-              <div>
-                <p className="text-sm font-semibold">Cash on Delivery</p>
-                <p className="text-xs text-muted-foreground">
-                  Pay when you receive
-                </p>
-              </div>
-            </div>
-          </div>
 
-          {/* Details */}
-          {specs.length > 0 && (
-            <dl className="divide-y divide-border/60 rounded-2xl border border-border/60 bg-card text-sm">
-              {specs.map(({ label, value }) => (
-                <div key={label} className="flex justify-between gap-4 px-4 py-3">
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="font-medium text-foreground">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
+          {/* About / FAQ (closed until tapped, so the order button stays up) */}
+          <div className="space-y-3">
+            {(product.description || specs.length > 0) && (
+              <Accordion title="About this jersey">
+                {product.description && (
+                  <p className="whitespace-pre-line leading-relaxed">
+                    {product.description}
+                  </p>
+                )}
+                {specs.length > 0 && (
+                  <dl
+                    className={`divide-y divide-border/60 text-sm ${
+                      product.description ? "mt-4 border-t border-border/60" : ""
+                    }`}
+                  >
+                    {specs.map(({ label, value }) => (
+                      <div key={label} className="flex justify-between gap-4 py-2.5">
+                        <dt>{label}</dt>
+                        <dd className="font-medium text-foreground">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </Accordion>
+            )}
+
+            <Accordion title="সাধারণ প্রশ্ন (FAQ)">
+              <dl className="space-y-4">
+                {FAQ.map((f) => (
+                  <div key={f.q}>
+                    <dt className="font-semibold text-foreground">{f.q}</dt>
+                    <dd className="mt-1">{f.a}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Accordion>
+
+            <Link
+              href="/return-policy"
+              className="inline-block text-sm font-semibold text-primary hover:underline"
+            >
+              পুরো রিটার্ন ও এক্সচেঞ্জ পলিসি ›
+            </Link>
+          </div>
         </div>
       </div>
 
