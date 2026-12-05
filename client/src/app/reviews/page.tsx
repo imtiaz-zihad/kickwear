@@ -5,7 +5,7 @@ import ReviewsGallery from "@/components/Reviews/ReviewsGallery";
 
 
 export const metadata: Metadata = {
-  title: "Customer Reviews | Kickwear",
+  title: "Customer Reviews | Kickwe",
   description:
     "Real messages and photos from Kickwear customers across Bangladesh. See what they say about our football jerseys.",
   alternates: { canonical: "/reviews" },

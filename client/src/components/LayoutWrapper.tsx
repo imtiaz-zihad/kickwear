@@ -6,6 +6,7 @@ import Footer from "@/components/Common/Footer";
 import FloatingContact from "@/components/Common/FloatingContact";
 import MetaPixel from "./MetaPixel";
 import Clarity from "./Clarity";
+import GoogleAnalytics from "@/components/Common/GoogleAnalytics";
 
 export default function LayoutWrapper({
   children,
@@ -20,6 +21,7 @@ export default function LayoutWrapper({
     <>
       {!isAdmin && <MetaPixel />}
       {!isAdmin && <Clarity />}
+      {!isAdmin && <GoogleAnalytics />}
       {!isAdmin && <Navbar />}
       {children}
       {!isAdmin && <Footer />}

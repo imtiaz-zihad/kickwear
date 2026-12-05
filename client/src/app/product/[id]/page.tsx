@@ -8,6 +8,8 @@ import OrderButton from "@/components/Common/OrderButton";
 import ProductImageCarousel from "@/components/Product/ProductImageCarousel";
 import RelatedProducts from "@/components/Product/RelatedProducts";
 import ViewContentTracker from "@/components/Product/ViewContentTracker";
+import JsonLd from "@/components/Common/JsonLd";
+import { absoluteUrl } from "@/lib/site";
 
 const SLEEVE_LABEL: Record<Sleeve, string> = {
   half: "Half Sleeve",
@@ -41,15 +43,28 @@ export async function generateMetadata({
 
   const verb = product.availability === "preorder" ? "Pre-order" : "Buy";
 
+  const path = `/product/${product.slug ?? id}`;
+  const description = `${verb} ${product.name} for ৳${product.discountedPrice.toLocaleString()}. Cash on delivery all over Bangladesh. Exchange within 3 days.`;
+
   return {
     title: product.name,
-    alternates: { canonical: `/product/${product.slug ?? id}` },
-    description: `${verb} ${product.name} for ৳${product.discountedPrice.toLocaleString()}. Cash on delivery all over Bangladesh.`,
+    alternates: { canonical: path },
+    description,
     openGraph: {
+      type: "website",
+      url: path,
       title: product.name,
+      description,
+      images: product.images?.[0] ? [product.images[0]] : [],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: product.name,
+      description,
       images: product.images?.[0] ? [product.images[0]] : [],
     },
   };
+
 }
 
 export default async function ProductDetails({
@@ -93,6 +108,48 @@ export default async function ProductDetails({
   return (
     <div className="mx-auto w-full max-w-7xl px-6 py-6">
       <ViewContentTracker product={product} />
+            <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: product.name,
+          image: product.images ?? [],
+          description:
+            product.description?.trim() ||
+            `${product.name} – football jersey in Bangladesh. Cash on delivery.`,
+          sku: product._id,
+          category: formatSlug(product.category),
+          brand: { "@type": "Brand", name: "Kickwear" },
+          offers: {
+            "@type": "Offer",
+            url: absoluteUrl(`/product/${product.slug ?? id}`),
+            priceCurrency: "BDT",
+            price: product.discountedPrice,
+            itemCondition: "https://schema.org/NewCondition",
+            availability: outOfStock
+              ? "https://schema.org/OutOfStock"
+              : isPreorder
+                ? "https://schema.org/PreOrder"
+                : "https://schema.org/InStock",
+          },
+        }}
+      />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: formatSlug(product.category),
+              item: absoluteUrl(`/category/${product.category}`),
+            },
+            { "@type": "ListItem", position: 3, name: product.name },
+          ],
+        }}
+      />
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"

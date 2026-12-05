@@ -1,4 +1,4 @@
-import { MapPin, Phone, RotateCcw, Star, Truck } from "lucide-react";
+import { Banknote, MapPin, Phone, RotateCcw, Star, Truck } from "lucide-react";
 import Link from "next/link";
 
 const WHATSAPP_NUMBER = "8801894302115";
@@ -115,7 +115,14 @@ export default function Footer() {
               <RotateCcw className="h-3.5 w-3.5 text-primary" />
               Return Policy
             </Link>
-
+            {/* Price list */}
+            <Link
+              href="/jersey-price-bangladesh"
+              className="hover:text-primary transition-colors flex items-center gap-2"
+            >
+              <Banknote className="h-3.5 w-3.5 text-primary" />
+              Jersey Price List
+            </Link>
             {/* WhatsApp */}
             <a
               href={`https://wa.me/${WHATSAPP_NUMBER}`}

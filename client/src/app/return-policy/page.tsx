@@ -99,7 +99,7 @@ const SECTIONS: Section[] = [
 ];
 
 export const metadata: Metadata = {
-  title: "Return & Exchange Policy | Kickwear",
+  title: "Return & Exchange Policy",
   description: `Return and exchange policy of Kickwear. Wrong or damaged jersey? Tell us within ${RETURN_DAYS} days of delivery.`,
   alternates: { canonical: "/return-policy" },
 };

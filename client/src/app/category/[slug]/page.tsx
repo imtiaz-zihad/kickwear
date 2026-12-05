@@ -58,7 +58,12 @@ function getCategoryInfo(slug: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const { title, description } = getCategoryInfo(slug);
-  return { title, description };
+    return {
+    title,
+    description,
+    alternates: { canonical: `/category/${slug}` },
+    openGraph: { title, description, url: `/category/${slug}` },
+  };
 }
 
 export default async function CategoryPage({ params }: Props) {
