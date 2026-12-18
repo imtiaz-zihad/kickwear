@@ -35,6 +35,36 @@ export const KIDS_SIZE_CHART: {
   { size: "28", age: "13–14", chest: 36, length: 24 },
 ];
 
+// ── Jackets ─────────────────────────────────────────────────────────────────
+// Jackets use their own (bigger) size chart. Same size names as adults, so the
+// server needs no change (M-2XL are already allowed there).
+export const JACKET_CATEGORY = "jacket";
+export const JACKET_SIZES = ["M", "L", "XL", "2XL"];
+
+export const JACKET_SIZE_CHART: {
+  size: string;
+  chest: number;
+  length: number;
+}[] = [
+  { size: "M", chest: 43, length: 26 },
+  { size: "L", chest: 45, length: 27 },
+  { size: "XL", chest: 47, length: 28 },
+  { size: "2XL", chest: 49, length: 29 },
+];
+
+// which size chart a product uses
+export type SizeGuide = "jersey" | "kids" | "jacket";
+
+export const sizeGuideFor = (
+  category?: string | null,
+  sizes?: string[],
+): SizeGuide =>
+  category === JACKET_CATEGORY
+    ? "jacket"
+    : isKidsSizes(sizes)
+      ? "kids"
+      : "jersey";
+
 export const isKidsSize = (size?: string | null): boolean =>
   !!size && KIDS_SIZES.includes(size);
 

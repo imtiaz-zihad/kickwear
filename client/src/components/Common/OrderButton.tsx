@@ -17,7 +17,12 @@ import { createOrder, type DeliveryArea, type Order } from "@/services/api";
 import { track, getMetaIds } from "@/lib/fbpixel";
 import { useAbandonedCheckout } from "@/lib/useAbandonedCheckout";
 import { useCart } from "@/lib/cart";
-import { KIDS_SIZE_CHART, isKidsSizes, sizeExtra } from "@/lib/sizes";
+import {
+  JACKET_SIZE_CHART,
+  KIDS_SIZE_CHART,
+  sizeExtra,
+  sizeGuideFor,
+} from "@/lib/sizes";
 import {
   BD_PHONE_REGEX,
   CONTACT_NUMBER,
@@ -40,6 +45,7 @@ interface Props {
   basePrice: number; // discounted jersey price
   image?: string | null; // first product image (shown in the cart)
   sizes?: string[]; // empty → no size selection needed
+  category?: string; // picks the size chart (jacket / kids / jersey)
   addOns?: ProductAddOns;
   outOfStock?: boolean;
   preorder?: boolean; // not in stock yet, but can be ordered
@@ -52,6 +58,7 @@ export default function OrderButton({
   basePrice,
   image,
   sizes = [],
+  category,
   addOns,
   outOfStock = false,
   preorder = false,
@@ -106,9 +113,15 @@ export default function OrderButton({
   const deliveryCharge = DELIVERY[form.deliveryArea].charge;
   const total = subtotal + deliveryCharge;
 
-  const isKids = isKidsSizes(sizes);
-  const kidsRow = isKids ? KIDS_SIZE_CHART.find((r) => r.size === size) : undefined;
-  const chartRow = isKids ? undefined : SIZE_CHART.find((r) => r.size === size);
+  const guide = sizeGuideFor(category, sizes);
+  const kidsRow =
+    guide === "kids" ? KIDS_SIZE_CHART.find((r) => r.size === size) : undefined;
+  const chartRow =
+    guide === "jacket"
+      ? JACKET_SIZE_CHART.find((r) => r.size === size)
+      : guide === "jersey"
+        ? SIZE_CHART.find((r) => r.size === size)
+        : undefined;
 
   // Save typed details (once a valid phone is entered) for follow-up
   useAbandonedCheckout({
@@ -320,7 +333,7 @@ export default function OrderButton({
                 setErrors((e) => ({ ...e, size: undefined }));
               }}
               error={errors.size}
-              isKids={isKids}
+              guide={guide}
               kidsRow={kidsRow}
               chartRow={chartRow}
             />

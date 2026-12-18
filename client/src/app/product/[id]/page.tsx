@@ -308,6 +308,7 @@ export default async function ProductDetails({
             basePrice={product.discountedPrice}
             image={product.images?.[0]}
             sizes={product.sizes ?? []}
+            category={product.category}
             addOns={product.addOns}
             outOfStock={outOfStock}
             preorder={isPreorder}

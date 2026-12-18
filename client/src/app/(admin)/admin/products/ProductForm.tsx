@@ -60,12 +60,13 @@ export default function ProductForm({
 
   // kids and adult products use different size lists: switch the selection too
   const changeCategory = (category: string) => {
-    const kidsBefore = form.category === "kids-set";
-    const kidsAfter = category === "kids-set";
+    // kids, jacket and adult products each have their own size list
+    const listOf = (c: string) =>
+      c === "kids-set" ? "kids" : c === "jacket" ? "jacket" : "adult";
     setForm((f) => ({
       ...f,
       category,
-      sizes: kidsBefore === kidsAfter ? f.sizes : defaultSizesFor(category),
+      sizes: listOf(form.category) === listOf(category) ? f.sizes : defaultSizesFor(category),
     }));
     setErrors((e) => ({ ...e, category: "", sizes: "" }));
   };
@@ -319,7 +320,9 @@ export default function ProductForm({
             <p className="text-xs text-muted-foreground">
               {isKidsCategory
                 ? "Kids sizes (size number, age 1-14). Customers see the Kids Size Chart. No extra charge."
-                : "Customers can only pick the sizes selected here. 3XL and 4XL are added to the price automatically."}
+                : form.category === "jacket"
+                  ? "Jacket sizes (M-2XL). Customers see the Jacket Size Chart. No extra charge."
+                  : "Customers can only pick the sizes selected here. 3XL and 4XL are added to the price automatically."}
             </p>
           </Section>
 

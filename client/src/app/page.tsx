@@ -19,12 +19,12 @@ export default async function Home() {
         <FeaturedProducts />
         <TeamResults />
       </TeamData>
+      <Jacket />
       <CategorySection />
       <ClubJersey/>
       <CountryJersey/>
       <RetroJersey />
       <Kidsset />
-      <Jacket />
     </div>
   );
 }

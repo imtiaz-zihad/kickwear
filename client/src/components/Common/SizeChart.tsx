@@ -2,7 +2,12 @@
 
 import { Ruler, X } from "lucide-react";
 import { useRef } from "react";
-import { KIDS_SIZE_CHART, SIZE_SURCHARGE } from "@/lib/sizes";
+import {
+  JACKET_SIZE_CHART,
+  KIDS_SIZE_CHART,
+  SIZE_SURCHARGE,
+  type SizeGuide,
+} from "@/lib/sizes";
 
 export const SIZE_CHART: { size: string; chest: number; length: number }[] = [
   { size: "S", chest: 36, length: 27 },
@@ -16,12 +21,15 @@ export const SIZE_CHART: { size: string; chest: number; length: number }[] = [
 
 export default function SizeChart({
   selectedSize,
-  kids = false,
+  guide = "jersey",
 }: {
   selectedSize?: string | null;
-  kids?: boolean; // show the Kids size chart (size 16-28) instead
+  guide?: SizeGuide; // which chart to show: jersey, kids (16-28) or jacket
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const kids = guide === "kids";
+  const jacket = guide === "jacket";
+  const title = kids ? "Kids Size Chart" : jacket ? "Jacket Size Chart" : "Size Chart";
 
   return (
     <>
@@ -31,7 +39,7 @@ export default function SizeChart({
         className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
       >
         <Ruler className="h-4 w-4" />
-        {kids ? "Kids Size Chart" : "Size Chart"}
+        {title}
       </button>
 
       <dialog
@@ -46,7 +54,7 @@ export default function SizeChart({
         <div className="p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 id="size-chart-title" className="text-lg font-bold">
-              {kids ? "Kids Size Chart" : "Size Chart"}
+              {title}
             </h2>
             <button
               type="button"
@@ -83,6 +91,33 @@ export default function SizeChart({
                         <td className="px-4 py-2.5">{row.age}</td>
                         <td className="px-4 py-2.5">{row.chest}</td>
                         <td className="px-4 py-2.5">{row.length}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            ) : jacket ? (
+              <table className="w-full text-sm">
+                <thead className="bg-secondary/60 text-left">
+                  <tr>
+                    <th className="px-4 py-2.5 font-semibold">Size</th>
+                    <th className="px-4 py-2.5 font-semibold">Chest (বুক)</th>
+                    <th className="px-4 py-2.5 font-semibold">Length (লম্বা)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {JACKET_SIZE_CHART.map((row) => {
+                    const active = row.size === selectedSize;
+                    return (
+                      <tr
+                        key={row.size}
+                        className={`border-t border-border/60 ${
+                          active ? "bg-primary/10 font-semibold text-primary" : ""
+                        }`}
+                      >
+                        <td className="px-4 py-2.5">{row.size}</td>
+                        <td className="px-4 py-2.5">{row.chest}″</td>
+                        <td className="px-4 py-2.5">{row.length}″</td>
                       </tr>
                     );
                   })}
@@ -127,7 +162,9 @@ export default function SizeChart({
           <p className="mt-3 text-xs text-muted-foreground">
             {kids
               ? "All measurements are in inches. Allow 1–2 inch variation. Age is a guide only; if your child is between sizes, pick the bigger one."
-              : "All measurements are in inches. Allow 1–2 inch variation. 3XL and 4XL cost a little extra (shown in the last column)."}
+              : jacket
+                ? "All measurements are in inches. Allow 1–2 inch variation. জ্যাকেটের সাইজ ভিন্ন হতে পারে, তাই সঠিক মাপ জেনে তারপর সাইজ সিলেক্ট করুন।"
+                : "All measurements are in inches. Allow 1–2 inch variation. 3XL and 4XL cost a little extra (shown in the last column)."}
           </p>
         </div>
       </dialog>

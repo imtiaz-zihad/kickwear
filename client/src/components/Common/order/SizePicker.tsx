@@ -1,5 +1,5 @@
-import SizeChart, { SIZE_CHART } from "../SizeChart";
-import { KIDS_SIZE_CHART, sizeExtra } from "@/lib/sizes";
+import SizeChart from "../SizeChart";
+import { KIDS_SIZE_CHART, sizeExtra, type SizeGuide } from "@/lib/sizes";
 import { money } from "./constants";
 
 export default function SizePicker({
@@ -8,7 +8,7 @@ export default function SizePicker({
   size,
   onSelect,
   error,
-  isKids,
+  guide,
   kidsRow,
   chartRow,
 }: {
@@ -17,15 +17,15 @@ export default function SizePicker({
   size: string | null;
   onSelect: (s: string) => void;
   error?: string;
-  isKids: boolean;
+  guide: SizeGuide;
   kidsRow?: (typeof KIDS_SIZE_CHART)[number];
-  chartRow?: (typeof SIZE_CHART)[number];
+  chartRow?: { size: string; chest: number; length: number };
 }) {
   return (
     <div id={id} className="scroll-mt-24">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-sm font-semibold">Size</span>
-        <SizeChart selectedSize={size} kids={isKids} />
+        <SizeChart selectedSize={size} guide={guide} />
       </div>
 
       <div

@@ -5,9 +5,9 @@ import { useState, useEffect, useRef } from "react";
 
 const images = [
   { src: "/banner4.webp", alt: "Hero Banner 1" },
-  { src: "/banner2.webp", alt: "Hero Banner 2" },
+  { src: "/banner11.webp", alt: "Hero Banner 3" },
+  // { src: "/banner2.webp", alt: "Hero Banner 2" },
   { src: "/banner7.webp", alt: "Hero Banner 4" },
-  { src: "/banner3.webp", alt: "Hero Banner 3" },
 ];
 
 export default function HeroImage() {

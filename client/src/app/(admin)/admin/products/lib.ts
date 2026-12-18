@@ -68,10 +68,20 @@ export const DEFAULT_ADDON_PRICE = 200;
 export const KIDS_CATEGORY = "kids-set";
 export const KIDS_SIZES = ["16", "18", "20", "22", "24", "26", "28"];
 export const DEFAULT_KIDS_SIZES = [...KIDS_SIZES];
+export const JACKET_CATEGORY = "jacket";
+export const JACKET_SIZES = ["M", "L", "XL", "2XL"];
 export const sizesFor = (category: string) =>
-  category === KIDS_CATEGORY ? KIDS_SIZES : SIZES;
+  category === KIDS_CATEGORY
+    ? KIDS_SIZES
+    : category === JACKET_CATEGORY
+      ? JACKET_SIZES
+      : SIZES;
 export const defaultSizesFor = (category: string) =>
-  category === KIDS_CATEGORY ? DEFAULT_KIDS_SIZES : DEFAULT_SIZES;
+  category === KIDS_CATEGORY
+    ? DEFAULT_KIDS_SIZES
+    : category === JACKET_CATEGORY
+      ? JACKET_SIZES
+      : DEFAULT_SIZES;
 export const PAGE_SIZE = 100;
 
 export const money = (n: number) => `৳${(n ?? 0).toLocaleString()}`;
