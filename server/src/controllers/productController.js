@@ -3,6 +3,10 @@ const mongoose = require("mongoose");
 const Product = require("../models/Product");
 const { getCache, setCache, invalidateCache } = require("../utils/cache");
 const { baseSlug, uniqueSlug } = require("../utils/slug");
+const { buildComboItems } = require("../utils/combo");
+
+// category slug of combo products
+const COMBO_CATEGORY = "combo";
 
 // Cache TTL constants (in seconds)
 const CACHE_TTL = {
@@ -244,6 +248,14 @@ exports.addProduct = async (req, res) => {
     const data = pickAllowed(req.body);
     normalizeAvailability(data);
 
+    // Combo: the admin sends comboProductIds, the server saves the jersey list
+    if (data.category === COMBO_CATEGORY) {
+      const combo = await buildComboItems(Product, req.body.comboProductIds);
+      if (combo.error) return res.status(400).json({ message: combo.error });
+      data.isCombo = true;
+      data.comboItems = combo.items;
+    }
+
     const original = Number(data.originalPrice);
     const discounted = Number(data.discountedPrice);
 
@@ -289,6 +301,25 @@ exports.updateProduct = async (req, res) => {
     const update = pickAllowed(req.body);
     flattenAddOns(update);
     normalizeAvailability(update);
+
+    // Combo: new jersey list (optional on edit); category decides isCombo
+    if (update.category !== undefined) {
+      update.isCombo = update.category === COMBO_CATEGORY;
+    }
+    if (req.body.comboProductIds !== undefined) {
+      const combo = await buildComboItems(
+        Product,
+        req.body.comboProductIds.filter((id) => id !== req.params.id)
+      );
+      if (combo.error) return res.status(400).json({ message: combo.error });
+      update.comboItems = combo.items;
+    } else if (update.isCombo) {
+      const has = await Product.exists({
+        _id: req.params.id,
+        "comboItems.0": { $exists: true },
+      });
+      if (!has) return res.status(400).json({ message: "Pick the jerseys for this combo" });
+    }
 
     // Product from before slugs existed: give it one now
     if (!existing.slug) {

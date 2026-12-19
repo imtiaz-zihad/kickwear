@@ -121,6 +121,13 @@ export default function JerseyCard({ product, priority = false }: Props) {
           )}
         </div>
 
+        {/* Combo badge (bottom-left of the image) */}
+        {product.isCombo && !isPreorder && (
+          <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-primary-foreground shadow-sm md:bottom-2 md:left-2 md:px-2.5 md:py-1 md:text-[11px]">
+            Combo · {product.comboItems?.length ?? ""} jerseys
+          </span>
+        )}
+
         {/* Pre-order badge (bottom-left of the image) */}
         {isPreorder && (
           <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white shadow-sm md:bottom-2 md:left-2 md:px-2.5 md:py-1 md:text-[11px]">

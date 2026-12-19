@@ -93,6 +93,7 @@ export default function ItemsList({
                       Size
                       <select
                         value={draft[i].size}
+                        disabled={!!item.combo?.length} // combo sizes are fixed
                         onChange={(e) => onChangeSize(i, e.target.value)}
                         className={`${inputCls} mt-0.5`}
                       >

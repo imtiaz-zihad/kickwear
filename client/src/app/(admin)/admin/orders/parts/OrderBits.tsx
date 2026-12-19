@@ -26,7 +26,13 @@ export function ItemLine({ order, item }: { order: Order; item: OrderItem }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-sm">
       <span className="font-medium">{item.name}</span>
-      {size && <Chip>Size {size}</Chip>}
+      {item.combo?.length
+        ? item.combo.map((c, i) => (
+            <Chip key={`${c.name}-${i}`}>
+              {c.name} · {c.size}
+            </Chip>
+          ))
+        : size && <Chip>Size {size}</Chip>}
       <Chip>× {item.quantity}</Chip>
       {item.uclPatch && <Chip accent>UCL patch</Chip>}
       {print && <Chip accent>Print: {print}</Chip>}
@@ -39,7 +45,9 @@ export function productionNote(order: Order): string {
     .map((item) =>
       [
         item.name,
-        itemSize(order, item) && `Size ${itemSize(order, item)}`,
+        item.combo?.length
+          ? item.combo.map((c) => `${c.name} ${c.size}`).join(", ")
+          : itemSize(order, item) && `Size ${itemSize(order, item)}`,
         `x${item.quantity}`,
         item.uclPatch && "UCL patch",
         printText(item) && `Print: ${printText(item)}`,

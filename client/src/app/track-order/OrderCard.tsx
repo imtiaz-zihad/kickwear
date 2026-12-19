@@ -110,7 +110,13 @@ export default function OrderCard({ order }: { order: Order }) {
               <div className="min-w-0 flex-1">
                 <p className="font-medium leading-snug">{item.name}</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {size && <Chip>Size {size}</Chip>}
+                  {item.combo?.length
+                    ? item.combo.map((c, idx) => (
+                        <Chip key={`${c.name}-${idx}`}>
+                          {c.name} · {c.size}
+                        </Chip>
+                      ))
+                    : size && <Chip>Size {size}</Chip>}
                   <Chip>Qty {item.quantity}</Chip>
                   {item.uclPatch && <Chip accent>UCL patch</Chip>}
                   {print && <Chip accent>Print: {print}</Chip>}

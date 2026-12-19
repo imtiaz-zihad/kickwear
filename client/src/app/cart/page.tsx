@@ -110,7 +110,8 @@ export default function CartPage() {
         items: lines.map((l) => ({
           productId: l.productId,
           quantity: l.quantity,
-          size: l.size,
+          size: l.comboSizes?.length ? null : l.size,
+          comboSizes: l.comboSizes?.length ? l.comboSizes : undefined,
           uclPatch: l.uclPatch,
           customName: l.customName,
           customNumber: l.customNumber,

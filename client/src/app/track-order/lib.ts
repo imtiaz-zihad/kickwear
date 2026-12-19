@@ -72,6 +72,7 @@ export type OrderItem = {
   name: string;
   image?: string | null;
   size?: string | null;
+  combo?: { name: string; size: string }[]; // combo only: size of each jersey
   quantity: number;
   price: number; // final price per unit
   uclPatch?: boolean;

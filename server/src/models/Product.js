@@ -62,6 +62,24 @@ const productSchema = new mongoose.Schema(
     // shown to customers on pre-order products, e.g. "Delivery 20-25 Nov"
     preorderNote: { type: String, trim: true, maxlength: 100, default: "" },
 
+    // Combo: several jerseys sold together at one fixed price (discountedPrice).
+    // The customer picks a size for every jersey in comboItems.
+    isCombo: { type: Boolean, default: false },
+    comboItems: {
+      type: [
+        new mongoose.Schema(
+          {
+            productId: { type: String, required: true },
+            name: { type: String, required: true },
+            slug: { type: String, default: "" },
+            image: { type: String, default: "" },
+          },
+          { _id: false }
+        ),
+      ],
+      default: undefined,
+    },
+
     // manual display order set from the admin ("Arrange order"):
     // higher number = shown earlier. Products without it come after the
     // arranged ones, newest first.

@@ -20,6 +20,8 @@ export type Product = {
   addOns?: { uclPatch?: AddOn; customPrint?: AddOn };
   availability?: Availability;
   preorderNote?: string;
+  isCombo?: boolean;
+  comboItems?: { productId: string; name: string; image?: string; slug?: string }[];
 };
 
 export type FormState = {
@@ -41,6 +43,7 @@ export type FormState = {
   printPrice: string;
   availability: Availability;
   preorderNote: string;
+  comboIds: string[]; // combo only: ids of the jerseys inside it
 };
 
 export type SetField = <K extends keyof FormState>(
@@ -60,7 +63,9 @@ export const CATEGORIES = [
   { slug: "retro", label: "Retro" },
   { slug: "jacket", label: "Jacket" },
   { slug: "kids-set", label: "Kids Set" },
+  { slug: "combo", label: "Combo" },
 ];
+export const COMBO_CATEGORY = "combo";
 export const SIZES = ["S", "M", "L", "XL", "2XL", "3XL", "4XL"];
 // a NEW product starts with these (3XL / 4XL are switched on per product)
 export const DEFAULT_SIZES = ["S", "M", "L", "XL", "2XL"];
@@ -173,6 +178,7 @@ export const emptyForm = (): FormState => ({
   printPrice: String(DEFAULT_ADDON_PRICE),
   availability: "in-stock",
   preorderNote: "",
+  comboIds: [],
 });
 
 export const formFromProduct = (p: Product): FormState => ({
@@ -194,4 +200,5 @@ export const formFromProduct = (p: Product): FormState => ({
   printPrice: String(p.addOns?.customPrint?.price ?? DEFAULT_ADDON_PRICE),
   availability: p.availability === "preorder" ? "preorder" : "in-stock",
   preorderNote: p.preorderNote ?? "",
+  comboIds: p.comboItems?.map((i) => i.productId) ?? [],
 });

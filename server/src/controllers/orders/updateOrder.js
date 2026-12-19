@@ -6,6 +6,7 @@ const { invalidateCache } = require("../../utils/cache");
 const { sendSMS, SMS_MESSAGES } = require("../../services/smsService");
 const mongoose = require("mongoose");
 const { sizeExtra: extraForSize } = require("../../utils/sizes");
+const { comboSelection } = require("../../utils/combo");
 
 // ✅ Update order status + send SMS (only for statuses that have a message)
 exports.updateStatus = async (req, res) => {
@@ -53,6 +54,7 @@ async function buildItem(input) {
     productId,
     quantity,
     size,
+    comboSizes,
     uclPatch = false,
     customName,
     customNumber,
@@ -77,7 +79,15 @@ async function buildItem(input) {
     return { status: 400, error: `Insufficient stock for ${product.name}` };
   }
 
-  if (size && Array.isArray(product.sizes) && !product.sizes.includes(size)) {
+  // a combo has one size per jersey and no add-ons
+  let comboSel = null;
+  if (product.isCombo) {
+    if (uclPatch || customName || customNumber) {
+      return { status: 400, error: `Add-ons are not available for ${product.name}` };
+    }
+    comboSel = comboSelection(product, comboSizes);
+    if (comboSel.error) return { status: 400, error: comboSel.error };
+  } else if (size && Array.isArray(product.sizes) && !product.sizes.includes(size)) {
     return { status: 400, error: `Invalid size for ${product.name}` };
   }
 
@@ -105,7 +115,7 @@ async function buildItem(input) {
   }
 
   const basePrice = product.discountedPrice;
-  const sizeExtra = extraForSize(size);
+  const sizeExtra = comboSel ? comboSel.extra : extraForSize(size);
   const addOnsPrice = (uclPatch ? patch.price : 0) + (wantsPrinting ? printing.price : 0);
 
   return {
@@ -114,7 +124,8 @@ async function buildItem(input) {
       productId: product._id.toString(),
       name: product.name,
       image: product.images?.[0] || null,
-      size: size || null,
+      size: comboSel ? comboSel.size : size || null,
+      combo: comboSel ? comboSel.lines : undefined,
       quantity,
       basePrice,
       sizeExtra,
@@ -157,7 +168,20 @@ exports.updateOrder = async (req, res) => {
         const patch = items[i] || {};
         const item = order.items[i];
 
-        if (patch.size !== undefined) {
+        // a combo's sizes (one per jersey) cannot be edited here
+        const isComboItem = Array.isArray(item.combo) && item.combo.length > 0;
+        if (
+          patch.size !== undefined &&
+          isComboItem &&
+          (patch.size || null) !== (item.size || null)
+        ) {
+          return res.status(400).json({
+            message:
+              "Sizes of a combo cannot be edited. Cancel this order and create a new one.",
+          });
+        }
+
+        if (patch.size !== undefined && !isComboItem) {
           const size =
             typeof patch.size === "string" && patch.size.trim()
               ? patch.size.trim()

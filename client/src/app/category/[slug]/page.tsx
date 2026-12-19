@@ -36,6 +36,10 @@ const CATEGORY_INFO: Record<string, { title: string; description: string }> = {
     title: "Kids Sets",
     description: "Jersey and shorts sets for kids",
   },
+  combo: {
+    title: "Combo Offers",
+    description: "Buy 2 or 3 jerseys together at a special price",
+  },
 };
 
 // Fallback for slugs not in CATEGORY_INFO: "t-shirts" → "T Shirts"

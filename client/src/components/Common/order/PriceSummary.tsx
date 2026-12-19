@@ -3,6 +3,7 @@ import { Row } from "./FormParts";
 export default function PriceSummary({
   quantity,
   basePrice,
+  itemLabel = "Jersey",
   size,
   sizeExtraPrice,
   uclActive,
@@ -14,7 +15,8 @@ export default function PriceSummary({
 }: {
   quantity: number;
   basePrice: number;
-  size: string | null;
+  itemLabel?: string; // "Jersey" or "Combo"
+  size: string | null; // null for combos (several sizes)
   sizeExtraPrice: number;
   uclActive: boolean;
   uclPrice: number;
@@ -25,10 +27,10 @@ export default function PriceSummary({
 }) {
   return (
     <div className="space-y-1.5 rounded-xl bg-secondary/60 p-4 text-sm">
-      <Row label={`Jersey × ${quantity}`} value={basePrice * quantity} />
+      <Row label={`${itemLabel} × ${quantity}`} value={basePrice * quantity} />
       {sizeExtraPrice > 0 && (
         <Row
-          label={`Size ${size} extra × ${quantity}`}
+          label={size ? `Size ${size} extra × ${quantity}` : `Size extra × ${quantity}`}
           value={sizeExtraPrice * quantity}
         />
       )}

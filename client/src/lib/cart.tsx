@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { sizeExtra } from "./sizes";
+import { comboExtra, sizeExtra } from "./sizes";
 
 
 
@@ -24,7 +24,9 @@ export type CartLine = {
   productId: string;
   name: string;
   image?: string | null;
-  size: string | null;
+  size: string | null; // combo: "M, L, XL"
+  comboSizes?: string[] | null; // combo only: one size per jersey
+  comboNames?: string[] | null; // combo only: the jerseys inside it
   quantity: number;
   uclPatch: boolean;
   customName: string | null;
@@ -41,9 +43,13 @@ export type NewCartLine = Omit<CartLine, "key">;
 export const hasPrint = (l: Pick<CartLine, "customName" | "customNumber">) =>
   Boolean(l.customName || l.customNumber);
 
+// 3XL / 4XL extra of one unit (combos add it up over all jerseys)
+export const lineSizeExtra = (l: Pick<CartLine, "size" | "comboSizes">) =>
+  l.comboSizes?.length ? comboExtra(l.comboSizes) : sizeExtra(l.size);
+
 export const unitPrice = (l: CartLine) =>
   l.basePrice +
-  sizeExtra(l.size) +
+  lineSizeExtra(l) +
   (l.uclPatch ? l.uclPrice : 0) +
   (hasPrint(l) ? l.printPrice : 0);
 
@@ -54,6 +60,7 @@ const makeKey = (l: NewCartLine) =>
   [
     l.productId,
     l.size ?? "",
+    (l.comboSizes ?? []).join("+"),
     l.uclPatch ? 1 : 0,
     l.customName ?? "",
     l.customNumber ?? "",
@@ -80,6 +87,12 @@ function read(): CartLine[] {
         name: o.name,
         image: str(o.image),
         size: str(o.size),
+        comboSizes: Array.isArray(o.comboSizes)
+          ? o.comboSizes.filter((s: unknown): s is string => typeof s === "string")
+          : null,
+        comboNames: Array.isArray(o.comboNames)
+          ? o.comboNames.filter((s: unknown): s is string => typeof s === "string")
+          : null,
         quantity: Math.min(MAX_QTY, Math.max(1, Math.floor(num(o.quantity, 1)))),
         uclPatch: o.uclPatch === true,
         customName: str(o.customName),

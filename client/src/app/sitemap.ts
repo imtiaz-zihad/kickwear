@@ -5,7 +5,7 @@ import { absoluteUrl } from "@/lib/site";
 
 export const revalidate = 3600; // rebuild the sitemap at most once an hour
 
-const CATEGORIES = ["club-jersey", "country-jersey", "retro", "jacket", "kids-set"];
+const CATEGORIES = ["club-jersey", "country-jersey", "retro", "jacket", "kids-set", "combo"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();

@@ -5,6 +5,7 @@ import { Loader2, X } from "lucide-react";
 import { sizeExtra } from "@/lib/sizes";
 import {
   CATEGORIES,
+  COMBO_CATEGORY,
   DEFAULT_ADDON_PRICE,
   api,
   defaultSizesFor,
@@ -18,6 +19,7 @@ import {
 } from "./lib";
 import type { FormState, Product, SetField } from "./lib";
 import { AddOnsSection, ErrorText, ImagesSection, Label, Section, Toggle } from "./FormParts";
+import ComboSection from "./ComboSection";
 
 
 export default function ProductForm({
@@ -54,6 +56,7 @@ export default function ProductForm({
 
   const sizeOptions = sizesFor(form.category);
   const isKidsCategory = form.category === "kids-set";
+  const isCombo = form.category === COMBO_CATEGORY;
 
   const toggleSize = (s: string) =>
     set("sizes", form.sizes.includes(s) ? form.sizes.filter((x) => x !== s) : sizeOptions.filter((x) => form.sizes.includes(x) || x === s));
@@ -95,6 +98,7 @@ export default function ProductForm({
     else if (discounted > original) e.discountedPrice = "Cannot be higher than the regular price";
     if (!form.images.some((u) => u.trim())) e.images = "Add at least one image";
     if (form.stock.trim() === "" || Number(form.stock) < 0) e.stock = "Enter 0 or more";
+    if (isCombo && form.comboIds.length < 2) e.combo = "Pick at least 2 jerseys for the combo";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -126,6 +130,7 @@ export default function ProductForm({
       },
     };
     if (form.sleeve) payload.sleeve = form.sleeve; // empty is never sent (enum)
+    if (isCombo) payload.comboProductIds = form.comboIds;
 
     try {
       const saved = product
@@ -250,6 +255,23 @@ export default function ProductForm({
             </div>
           </Section>
 
+          {isCombo && (
+            <ComboSection
+              key={product?._id ?? "new"}
+              initial={product?.comboItems ?? []}
+              selfId={product?._id}
+              error={errors.combo}
+              onChange={(ids, total) => {
+                setForm((f) => ({
+                  ...f,
+                  comboIds: ids,
+                  originalPrice: total && total > 0 ? String(total) : f.originalPrice,
+                }));
+                setErrors((e) => ({ ...e, combo: "" }));
+              }}
+            />
+          )}
+
           <Section title="Pricing">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
@@ -322,6 +344,8 @@ export default function ProductForm({
                 ? "Kids sizes (size number, age 1-14). Customers see the Kids Size Chart. No extra charge."
                 : form.category === "jacket"
                   ? "Jacket sizes (M-2XL). Customers see the Jacket Size Chart. No extra charge."
+                  : isCombo
+                  ? "The customer picks one of these sizes for EACH jersey in the combo. 3XL and 4XL are added to the price."
                   : "Customers can only pick the sizes selected here. 3XL and 4XL are added to the price automatically."}
             </p>
           </Section>
@@ -334,7 +358,7 @@ export default function ProductForm({
             onUpload={handleUpload}
           />
 
-          <AddOnsSection form={form} set={set} />
+          {!isCombo && <AddOnsSection form={form} set={set} />}
 
           <Section title="Availability">
             <div className="grid grid-cols-2 gap-3">

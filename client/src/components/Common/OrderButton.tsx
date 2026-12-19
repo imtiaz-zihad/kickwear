@@ -20,6 +20,7 @@ import { useCart } from "@/lib/cart";
 import {
   JACKET_SIZE_CHART,
   KIDS_SIZE_CHART,
+  comboExtra,
   sizeExtra,
   sizeGuideFor,
 } from "@/lib/sizes";
@@ -35,6 +36,7 @@ import {
 import { WhatsAppIcon } from "./order/WhatsAppIcon";
 import OrderSuccess from "./order/OrderSuccess";
 import SizePicker from "./order/SizePicker";
+import ComboSizePicker, { type ComboSlot } from "./order/ComboSizePicker";
 import CustomizeSection from "./order/CustomizeSection";
 import DeliveryCard from "./order/DeliveryCard";
 import PriceSummary from "./order/PriceSummary";
@@ -46,6 +48,7 @@ interface Props {
   image?: string | null; // first product image (shown in the cart)
   sizes?: string[]; // empty → no size selection needed
   category?: string; // picks the size chart (jacket / kids / jersey)
+  combo?: ComboSlot[]; // combo only: the jerseys inside it (one size each)
   addOns?: ProductAddOns;
   outOfStock?: boolean;
   preorder?: boolean; // not in stock yet, but can be ordered
@@ -59,6 +62,7 @@ export default function OrderButton({
   image,
   sizes = [],
   category,
+  combo = [],
   addOns,
   outOfStock = false,
   preorder = false,
@@ -77,6 +81,10 @@ export default function OrderButton({
 
   const [quantity, setQuantity] = useState(1);
   const [size, setSize] = useState<string | null>(null);
+  // combo: the size picked for each jersey (null = not picked yet)
+  const [comboSizes, setComboSizes] = useState<(string | null)[]>(() =>
+    combo.map(() => null),
+  );
   const [uclPatch, setUclPatch] = useState(false);
   const [printOn, setPrintOn] = useState(false);
   const [customName, setCustomName] = useState("");
@@ -94,16 +102,25 @@ export default function OrderButton({
   const [placed, setPlaced] = useState<Order | null>(null);
   const [cartMsg, setCartMsg] = useState<"" | "added" | "full" | "mixed">("");
 
-  const needsSize = sizes.length > 0;
-  const uclAvailable = addOns?.uclPatch?.enabled === true;
-  const printAvailable = addOns?.customPrint?.enabled === true;
+  const isCombo = combo.length > 0;
+  const needsSize = sizes.length > 0 && !isCombo;
+  // add-ons are not available on combos
+  const uclAvailable = !isCombo && addOns?.uclPatch?.enabled === true;
+  const printAvailable = !isCombo && addOns?.customPrint?.enabled === true;
   const uclPrice = addOns?.uclPatch?.price ?? DEFAULT_ADDON_PRICE;
   const printPrice = addOns?.customPrint?.price ?? DEFAULT_ADDON_PRICE;
 
   const uclActive = uclAvailable && uclPatch;
   const printActive = printAvailable && printOn;
 
-  const sizeExtraPrice = sizeExtra(size);
+  const comboDone = isCombo && comboSizes.every(Boolean);
+  // what shows as "size" for this order line (a combo lists every size)
+  const sizeLabel = isCombo
+    ? comboDone
+      ? comboSizes.join(", ")
+      : null
+    : size;
+  const sizeExtraPrice = isCombo ? comboExtra(comboSizes) : sizeExtra(size);
   const unitPrice =
     basePrice +
     sizeExtraPrice +
@@ -129,7 +146,7 @@ export default function OrderButton({
     form,
     productId,
     productName,
-    size,
+    size: sizeLabel,
     quantity,
   });
 
@@ -139,7 +156,9 @@ export default function OrderButton({
     .join(" ");
   const waMessage = [
     `Hi! I want to ${preorder ? "pre-order" : "order"}: ${productName}`,
-    size && `Size: ${size}${kidsRow ? ` (age ${kidsRow.age})` : ""}`,
+    isCombo
+      ? combo.map((c, i) => `${c.name}: ${comboSizes[i] ?? "?"}`).join("\n")
+      : size && `Size: ${size}${kidsRow ? ` (age ${kidsRow.age})` : ""}`,
     `Quantity: ${quantity}`,
     uclActive && "UCL patch: Yes",
     printActive && printText && `Name & number: ${printText}`,
@@ -186,6 +205,9 @@ export default function OrderButton({
     };
 
     if (needsSize && !size) fail("size", "Please select a size", `${uid}-size`);
+    if (isCombo && !comboDone) {
+      fail("size", "Please choose a size for every jersey", `${uid}-size`);
+    }
     if (printActive && !customName.trim() && !customNumber.trim()) {
       fail("print", "Enter a name or number to print", `${uid}-print`);
     }
@@ -214,7 +236,9 @@ export default function OrderButton({
       productId,
       name: productName,
       image: image ?? null,
-      size,
+      size: sizeLabel,
+      comboSizes: isCombo ? (comboSizes as string[]) : null,
+      comboNames: isCombo ? combo.map((c) => c.name) : null,
       quantity,
       uclPatch: uclActive,
       customName: printActive ? customName.trim() || null : null,
@@ -260,7 +284,8 @@ export default function OrderButton({
           {
             productId,
             quantity,
-            size,
+            size: isCombo ? null : size,
+            comboSizes: isCombo ? (comboSizes as string[]) : undefined,
             uclPatch: uclActive,
             customName: name || null,
             customNumber: number || null,
@@ -320,6 +345,21 @@ export default function OrderButton({
                 </p>
               </div>
             </div>
+          )}
+
+          {/* Combo: one size per jersey */}
+          {isCombo && (
+            <ComboSizePicker
+              id={`${uid}-size`}
+              slots={combo}
+              sizes={sizes}
+              picked={comboSizes}
+              onPick={(i, s) => {
+                setComboSizes((prev) => prev.map((p, idx) => (idx === i ? s : p)));
+                setErrors((e) => ({ ...e, size: undefined }));
+              }}
+              error={errors.size}
+            />
           )}
 
           {/* Size */}
@@ -461,7 +501,8 @@ export default function OrderButton({
           <PriceSummary
             quantity={quantity}
             basePrice={basePrice}
-            size={size}
+            itemLabel={isCombo ? "Combo" : "Jersey"}
+            size={isCombo ? null : size}
             sizeExtraPrice={sizeExtraPrice}
             uclActive={uclActive}
             uclPrice={uclPrice}

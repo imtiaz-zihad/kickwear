@@ -50,7 +50,8 @@ export type OrderItem = {
   productId: string;
   name: string;
   image?: string | null;
-  size?: string | null;
+  size?: string | null; // combo: "M, L, XL"
+  combo?: { name: string; size: string }[]; // combo only: size of each jersey
   quantity: number;
   basePrice?: number; // jersey price per unit
   sizeExtra?: number; // extra for 3XL / 4XL per unit
@@ -66,6 +67,7 @@ export type OrderItemInput = {
   productId: string;
   quantity: number;
   size?: string | null;
+  comboSizes?: string[]; // combo only: one size per jersey, in order
   uclPatch?: boolean;
   customName?: string | null;
   customNumber?: string | null;

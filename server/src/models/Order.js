@@ -18,7 +18,17 @@ const orderItemSchema = new mongoose.Schema(
     productId: { type: String, required: true },
     name: { type: String, required: true, trim: true },
     image: { type: String, default: null },
-    size: { type: String, default: null },
+    size: { type: String, default: null }, // combo: "M, L, XL"
+    // combo only: the size picked for each jersey in the combo
+    combo: {
+      type: [
+        new mongoose.Schema(
+          { name: { type: String, required: true }, size: { type: String, required: true } },
+          { _id: false },
+        ),
+      ],
+      default: undefined,
+    },
     quantity: { type: Number, required: true, min: 1 },
 
     basePrice: { type: Number, required: true, min: 0 }, // product price per unit

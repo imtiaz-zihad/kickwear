@@ -8,6 +8,10 @@ export const SIZE_SURCHARGE: Record<string, number> = {
 export const sizeExtra = (size?: string | null): number =>
   (size && SIZE_SURCHARGE[size]) || 0;
 
+// Combo: the extra of every picked size added up
+export const comboExtra = (sizes?: (string | null)[] | null): number =>
+  (sizes ?? []).reduce((sum, s) => sum + sizeExtra(s), 0);
+
 // Sizes a new product starts with (3XL / 4XL are switched on per product)
 export const DEFAULT_SIZES = ["S", "M", "L", "XL", "2XL"];
 

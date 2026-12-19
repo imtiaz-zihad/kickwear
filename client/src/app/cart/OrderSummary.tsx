@@ -1,6 +1,5 @@
 import { Loader2 } from "lucide-react";
-import { hasPrint, type CartLine } from "@/lib/cart";
-import { sizeExtra } from "@/lib/sizes";
+import { hasPrint, lineSizeExtra, type CartLine } from "@/lib/cart";
 import { Line } from "./FormParts";
 import { money } from "./lib";
 
@@ -46,10 +45,14 @@ export default function OrderSummary({
               </p>
               <div className="mt-2 space-y-1">
                 <Line label={`Jersey × ${l.quantity}`} value={l.basePrice * l.quantity} />
-                {sizeExtra(l.size) > 0 && (
+                {lineSizeExtra(l) > 0 && (
                   <Line
-                    label={`Size ${l.size} extra × ${l.quantity}`}
-                    value={sizeExtra(l.size) * l.quantity}
+                    label={
+                      l.comboSizes?.length
+                        ? `Size extra × ${l.quantity}`
+                        : `Size ${l.size} extra × ${l.quantity}`
+                    }
+                    value={lineSizeExtra(l) * l.quantity}
                   />
                 )}
                 {l.uclPatch && (

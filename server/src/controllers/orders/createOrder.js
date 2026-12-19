@@ -6,6 +6,7 @@ const { invalidateCache } = require("../../utils/cache");
 const mongoose = require("mongoose");
 const { sendPurchase } = require("../../services/metaCapi");
 const { sizeExtra: extraForSize } = require("../../utils/sizes");
+const { comboSelection } = require("../../utils/combo");
 const { notifyNewOrder } = require("../../services/notify");
 const { nextOrderNo } = require("../../utils/orderNo");
 const { checkCustomer } = require("../../services/steadfast");
@@ -68,6 +69,7 @@ exports.createOrder = async (req, res) => {
         productId,
         quantity,
         size,
+        comboSizes,
         uclPatch = false,
         customName,
         customNumber,
@@ -107,15 +109,34 @@ exports.createOrder = async (req, res) => {
         });
       }
 
-      // 4. Validate size
-      if (
-        size &&
-        Array.isArray(product.sizes) &&
-        !product.sizes.includes(size)
-      ) {
-        return res.status(400).json({
-          message: `Invalid size for ${product.name}`,
-        });
+      // 4. Validate size (a combo has one size per jersey)
+      let itemSize = size || null;
+      let comboLines;
+      let itemSizeExtra = 0;
+
+      if (product.isCombo) {
+        if (uclPatch || customName || customNumber) {
+          return res.status(400).json({
+            message: `Add-ons are not available for ${product.name}`,
+          });
+        }
+        const sel = comboSelection(product, comboSizes);
+        if (sel.error) return res.status(400).json({ message: sel.error });
+        itemSize = sel.size;
+        comboLines = sel.lines;
+        itemSizeExtra = sel.extra;
+      } else {
+        if (
+          size &&
+          Array.isArray(product.sizes) &&
+          !product.sizes.includes(size)
+        ) {
+          return res.status(400).json({
+            message: `Invalid size for ${product.name}`,
+          });
+        }
+        // 3XL / 4XL cost extra (set in utils/sizes.js)
+        itemSizeExtra = extraForSize(size);
       }
 
       // 5. Validate optional add-ons
@@ -155,8 +176,7 @@ exports.createOrder = async (req, res) => {
       const patchPrice = uclPatch ? patch.price : 0;
       const printingPrice = wantsPrinting ? printing.price : 0;
 
-      // 3XL / 4XL cost extra (set in utils/sizes.js)
-      const sizeExtra = extraForSize(size);
+      const sizeExtra = itemSizeExtra;
 
       const addOnsPrice = patchPrice + printingPrice;
       const finalUnitPrice = basePrice + sizeExtra + addOnsPrice;
@@ -165,7 +185,8 @@ exports.createOrder = async (req, res) => {
         productId: product._id.toString(),
         name: product.name,
         image: product.images?.[0] || null,
-        size: size || null,
+        size: itemSize,
+        combo: comboLines,
         quantity,
         basePrice,
         sizeExtra,

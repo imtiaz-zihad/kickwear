@@ -309,6 +309,7 @@ export default async function ProductDetails({
             image={product.images?.[0]}
             sizes={product.sizes ?? []}
             category={product.category}
+            combo={product.isCombo ? product.comboItems : undefined}
             addOns={product.addOns}
             outOfStock={outOfStock}
             preorder={isPreorder}

@@ -64,11 +64,20 @@ export default function CartItems({
                     Pre-order
                   </span>
                 )}
-                {l.size && (
-                  <span className="rounded-full bg-secondary px-2 py-0.5 font-medium">
-                    Size {l.size}
-                  </span>
-                )}
+                {l.comboNames?.length && l.comboSizes?.length
+                  ? l.comboNames.map((n, i) => (
+                      <span
+                        key={`${n}-${i}`}
+                        className="rounded-full bg-secondary px-2 py-0.5 font-medium"
+                      >
+                        {n} · {l.comboSizes?.[i]}
+                      </span>
+                    ))
+                  : l.size && (
+                      <span className="rounded-full bg-secondary px-2 py-0.5 font-medium">
+                        Size {l.size}
+                      </span>
+                    )}
                 {l.uclPatch && (
                   <span className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">
                     UCL patch

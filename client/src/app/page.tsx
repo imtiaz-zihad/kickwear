@@ -1,3 +1,4 @@
+import Combo from "@/components/Home/Combo";
 import CategorySection from "@/components/Home/CategorySection";
 import ClubJersey from "@/components/Home/ClubJersey";
 import CountryJersey from "@/components/Home/CountryJersey";
@@ -20,6 +21,7 @@ export default async function Home() {
         <TeamResults />
       </TeamData>
       <Jacket />
+      <Combo />
       <CategorySection />
       <ClubJersey/>
       <CountryJersey/>

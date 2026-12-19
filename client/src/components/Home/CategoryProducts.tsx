@@ -9,12 +9,14 @@ interface Props {
   slug: string; // category slug, e.g. "country-jersey"
   title: string; // section heading, e.g. "Country Jerseys"
   limit?: number;
+  hideWhenEmpty?: boolean; // show nothing instead of "No ... yet"
 }
 
 export default async function CategoryProducts({
   slug,
   title,
   limit = 5,
+  hideWhenEmpty = false,
 }: Props) {
   let products: Product[] = [];
 
@@ -24,6 +26,8 @@ export default async function CategoryProducts({
   } catch (err) {
     console.error(`CategoryProducts fetch failed (${slug}):`, err);
   }
+
+  if (hideWhenEmpty && products.length === 0) return null;
 
   const headingId = `category-${slug}`;
 

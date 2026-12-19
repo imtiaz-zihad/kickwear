@@ -27,6 +27,13 @@ export interface SiblingProduct {
   stock?: number;
 }
 
+export interface ComboItem {
+  productId: string;
+  name: string;
+  slug?: string;
+  image?: string;
+}
+
 export interface Product {
   _id: string;
   name: string; // "Barcelona Home 26/27"
@@ -47,6 +54,8 @@ export interface Product {
   availability?: Availability;
   preorderNote?: string; // "Delivery 20-25 Nov"
   sibling?: SiblingProduct | null; // half ↔ full sleeve link
+  isCombo?: boolean; // several jerseys sold together at one price
+  comboItems?: ComboItem[]; // the jerseys inside a combo
   createdAt?: string;
   updatedAt?: string;
 }

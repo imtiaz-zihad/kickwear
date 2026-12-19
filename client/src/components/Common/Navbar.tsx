@@ -14,6 +14,7 @@ import {
   Baby,
   Star,
   Shirt,
+  Layers,
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../ui/button";
@@ -29,6 +30,7 @@ const NAV_CATEGORIES = [
   { name: "Retro", slug: "retro", icon: History },
   { name: "Jacket", slug: "jacket", icon: Shirt },
   { name: "Kids Set", slug: "kids-set", icon: Baby },
+  { name: "Combo", slug: "combo", icon: Layers },
 ];
 
 // WhatsApp Icon
