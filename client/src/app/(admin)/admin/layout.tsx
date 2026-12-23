@@ -9,6 +9,7 @@ import {
   LogOut,
   Package,
   PhoneMissed,
+  Search,
   ShoppingCart,
   Store,
   Wallet,
@@ -23,6 +24,7 @@ const MENU = [
   { name: "Products", path: "/admin/products", icon: Package },
   { name: "Orders", path: "/admin/orders", icon: ShoppingCart },
   { name: "Abandoned", path: "/admin/abandoned", icon: PhoneMissed },
+  { name: "Track", path: "/admin/track-searches", icon: Search },
   { name: "Live", path: "/admin/live", icon: Activity },
   { name: "Accounts", path: "/admin/accounts", icon: Wallet },
 ];
@@ -224,8 +226,8 @@ export default function AdminLayout({
             Navigation
           </p>
 
-          {/* Mobile: 5 equal columns, icon over label. Desktop: vertical list */}
-          <nav className="grid grid-cols-6 gap-1 md:flex md:flex-col">
+          {/* Mobile: 7 equal columns, icon over label. Desktop: vertical list */}
+          <nav className="grid grid-cols-7 gap-1 md:flex md:flex-col">
             {MENU.map(({ name, path: href, icon: Icon }) => {
               const active = path.startsWith(href);
               const badge = href === "/admin/orders" ? newCount : 0;

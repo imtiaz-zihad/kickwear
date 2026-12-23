@@ -58,6 +58,7 @@ app.use("/api/admin", require("./routes/adminRoutes"));
 app.use("/api/products", require("./routes/productRoutes"));
 app.use("/api/orders", require("./routes/orderRoutes"));
 app.use("/api/abandoned", require("./routes/abandonedRoutes"));
+app.use("/api/track-searches", require("./routes/trackSearchRoutes"));
 app.use("/api/accounts", require("./routes/accountRoutes"));
 app.use("/api/push", require("./routes/pushRoutes")); 
 

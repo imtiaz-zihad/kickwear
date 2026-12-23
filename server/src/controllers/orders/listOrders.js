@@ -3,6 +3,7 @@
 const Order = require("../../models/Order");
 const { getCache, setCache } = require("../../utils/cache");
 const mongoose = require("mongoose");
+const { logSearch } = require("../trackSearchController");
 
 const CACHE_TTL = {
   ORDER_LIST: 100,
@@ -26,6 +27,7 @@ const publicOrder = (o) => ({
     name: i.name,
     image: i.image,
     size: i.size,
+    combo: i.combo,
     quantity: i.quantity,
     basePrice: i.basePrice,
     sizeExtra: i.sizeExtra,
@@ -56,12 +58,17 @@ exports.trackOrder = async (req, res) => {
     }
 
     const cacheKey = `track:${phone}`;
+    // remember this number for the admin (also on cached answers)
     const cached = getCache(cacheKey);
-    if (cached) return res.json(cached);
+    if (cached) {
+      logSearch(phone, cached.length);
+      return res.json(cached);
+    }
 
     const orders = (await Order.find({ phone }).sort({ createdAt: -1 }).lean()).map(
       publicOrder,
     );
+    logSearch(phone, orders.length);
 
     setCache(cacheKey, orders, CACHE_TTL.TRACK_ORDER);
     res.json(orders);
